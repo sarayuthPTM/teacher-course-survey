@@ -1,0 +1,9 @@
+{
+  "name": "teacher-course-survey",
+  "version": "2.0.0",
+  "private": true,
+  "description": "ระบบสำรวจความสนใจหลักสูตรอบรมครู (Vercel + GitHub + Google Sheets)",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

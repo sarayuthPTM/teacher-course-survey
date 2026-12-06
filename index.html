@@ -1,0 +1,2485 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ระบบสำรวจความสนใจหลักสูตรอบรมครู</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart.js CDN for modern interactive charts -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+
+  <!-- Google Fonts: Prompt & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Prompt', 'Inter', 'sans-serif'],
+          },
+          boxShadow: {
+            soft: '0 10px 30px -10px rgba(79, 70, 229, 0.14)',
+            card: '0 4px 20px -4px rgba(15, 23, 42, 0.06)',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Prompt', 'Inter', sans-serif;
+      background: linear-gradient(155deg, #f0f9ff 0%, #f5f3ff 48%, #fdf4ff 100%);
+      min-height: 100vh;
+    }
+
+    .card-transition {
+      transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease, background-color 0.22s ease;
+    }
+    .card-transition:hover {
+      transform: translateY(-2px);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade-in {
+      animation: fadeIn 0.28s ease-out forwards;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+    .animate-shake {
+      animation: shake 0.35s ease-in-out;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="text-slate-700 antialiased selection:bg-indigo-100 selection:text-indigo-800">
+
+  <!-- Decorative Top Gradient Strip -->
+  <div class="h-1.5 w-full bg-gradient-to-r from-sky-400 via-indigo-500 to-violet-500"></div>
+
+  <!-- ==================== STICKY HEADER ==================== -->
+  <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-sky-100/80 shadow-sm">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-500 via-indigo-500 to-violet-500 text-white flex items-center justify-center shadow-md shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path d="M12 14l9-5-9-5-9 5 9 5z" />
+            <path d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
+          </svg>
+        </div>
+        <div class="truncate">
+          <h1 class="text-sm sm:text-base font-bold text-slate-800 truncate">ระบบสำรวจความสนใจหลักสูตรอบรมครู</h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 truncate">ร่วมคัดเลือก 4 รายวิชาที่สนใจ เพื่อวางแผนพัฒนาศักยภาพครู</p>
+        </div>
+      </div>
+
+      <!-- View Switcher (Form vs Dashboard vs Admin) -->
+      <div class="flex bg-sky-50/90 border border-sky-100 p-1 rounded-2xl shrink-0">
+        <button id="tab-form" type="button" onclick="switchTab('form')" class="px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all bg-white text-indigo-600 shadow-sm">
+          แบบฟอร์ม
+        </button>
+        <button id="tab-dashboard" type="button" onclick="switchTab('dashboard')" class="px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1.5">
+          <span>สรุปผล</span>
+          <span id="badge-total-votes" class="px-1.5 py-0.5 text-[11px] rounded-full bg-indigo-100 text-indigo-700 font-semibold">0</span>
+        </button>
+        <button id="tab-admin" type="button" onclick="requestAdminAccess()" class="px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all text-slate-600 hover:text-slate-900 flex items-center gap-1">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+          <span>แอดมิน</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== TOAST NOTIFICATION CONTAINER ==================== -->
+  <div id="toast-container" class="fixed top-20 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <!-- ==================== GLOBAL LOADING OVERLAY ==================== -->
+  <div id="loading-overlay" class="hidden fixed inset-0 z-50 bg-slate-900/35 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl px-6 py-5 shadow-2xl border border-sky-100 flex items-center gap-3.5 max-w-xs w-full animate-fade-in">
+      <div class="w-8 h-8 rounded-full border-[3px] border-sky-100 border-t-indigo-600 animate-spin shrink-0"></div>
+      <div class="min-w-0">
+        <p id="loading-text" class="text-sm font-semibold text-slate-800 truncate">กำลังเชื่อมต่อฐานข้อมูล...</p>
+        <p class="text-[11px] text-slate-400">กรุณารอสักครู่</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN CONTENT ==================== -->
+  <main class="max-w-5xl mx-auto px-4 sm:px-6 pt-5 pb-36">
+
+    <!-- Connection Mode Status Banner (Live Google Sheets via Vercel vs Demo Mode) -->
+    <div id="connection-banner" class="mb-5 bg-white/85 backdrop-blur-sm border border-sky-100 rounded-2xl px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-600 shadow-sm">
+      <div class="flex items-start sm:items-center gap-2">
+        <span id="connection-dot" class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-sky-100 text-sky-600 font-bold shrink-0">i</span>
+        <span id="connection-text">กำลังตรวจสอบการเชื่อมต่อฐานข้อมูล...</span>
+      </div>
+      <div class="self-end sm:self-center flex items-center gap-3 shrink-0">
+        <button id="btn-refresh-live" type="button" onclick="loadAllData(false)" class="hidden inline-flex items-center gap-1 px-3 py-1 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 font-medium transition-colors">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          ซิงก์ข้อมูลล่าสุด
+        </button>
+        <button id="btn-reset-demo" type="button" onclick="resetDemoData()" class="hidden text-[11px] text-slate-400 hover:text-indigo-600 underline underline-offset-2">
+          รีเซ็ตข้อมูลจำลอง
+        </button>
+      </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 1: SURVEY FORM (FOR TEACHERS)                        -->
+    <!-- ========================================================= -->
+    <section id="view-form" class="space-y-6 animate-fade-in">
+
+      <!-- Welcome Hero Card -->
+      <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-sky-500 via-indigo-500 to-violet-500 text-white p-6 sm:p-7 shadow-soft">
+        <div class="absolute -right-8 -top-10 w-44 h-44 rounded-full bg-white/10 blur-xl pointer-events-none"></div>
+        <div class="absolute right-24 -bottom-12 w-32 h-32 rounded-full bg-sky-300/20 blur-xl pointer-events-none"></div>
+
+        <div class="relative flex flex-col sm:flex-row sm:items-center justify-between gap-5">
+          <div class="space-y-2 max-w-2xl">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/20 backdrop-blur-sm text-xs font-medium">
+              ✨ แบบสำรวจความต้องการพัฒนาศักยภาพครูและบุคลากรทางการศึกษา
+            </span>
+            <h2 class="text-xl sm:text-2xl font-bold leading-snug">
+              ร่วมเลือกหลักสูตรอบรมที่ใช่ สำหรับการจัดการเรียนรู้ยุคใหม่
+            </h2>
+            <p class="text-xs sm:text-sm text-sky-50/95 leading-relaxed">
+              ขอเชิญคุณครูร่วมคัดเลือก <strong>จำนวน 4 รายวิชา</strong> จากทั้งหมด 13 รายวิชา เพื่อเป็นข้อมูลสำคัญในการวางแผนและจัดอบรมให้ตรงกับความต้องการมากที่สุดครับ
+            </p>
+          </div>
+          <div class="self-start sm:self-center shrink-0 px-5 py-3.5 rounded-2xl bg-white/20 backdrop-blur-md border border-white/25 text-center min-w-[110px]">
+            <div class="text-2xl sm:text-3xl font-bold leading-none">4</div>
+            <div class="text-[11px] text-sky-50 mt-1">รายวิชา / ท่าน</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Device Lock Warning Banner -->
+      <div id="device-lock-banner" class="hidden bg-amber-50 border border-amber-200 rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center shrink-0 text-lg">📱</div>
+          <div>
+            <h3 class="text-sm font-semibold text-amber-900">อุปกรณ์นี้ได้ใช้สิทธิ์ส่งแบบสำรวจไปแล้ว</h3>
+            <p class="text-xs text-amber-700 mt-0.5">ระบบเปิดใช้งานโหมด "ล็อก 1 เครื่อง ต่อ 1 สิทธิ์" เพื่อป้องกันการโหวตแทนผู้อื่น (ผู้ดูแลระบบสามารถปลดล็อกได้ในหน้าแอดมิน)</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 1: Teacher Information -->
+      <div class="bg-white/95 backdrop-blur-sm rounded-3xl border border-sky-100 shadow-card p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
+          <div class="flex items-center gap-3">
+            <span class="w-8 h-8 rounded-2xl bg-sky-100 text-sky-700 text-sm font-bold flex items-center justify-center">1</span>
+            <div>
+              <h2 class="text-base sm:text-lg font-semibold text-slate-800">ข้อมูลผู้ตอบแบบสำรวจ</h2>
+              <p class="text-xs text-slate-500">ค้นหาและเลือกรายชื่อของท่านจากระบบ (ผู้ที่ประเมินแล้วจะถูกล็อกอัตโนมัติ)</p>
+            </div>
+          </div>
+          <span id="roster-progress-badge" class="self-start sm:self-center inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 text-xs font-medium">
+            ประเมินแล้ว 0 / 0 คน
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Teacher Search + Name Dropdown -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <label for="teacher-name" class="block text-sm font-medium text-slate-700">
+                ชื่อ - นามสกุล <span class="text-rose-500">*</span>
+              </label>
+              <span id="teacher-search-count" class="text-[11px] text-slate-400"></span>
+            </div>
+
+            <!-- Search box for quick filtering -->
+            <div class="relative">
+              <div class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-slate-400">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+                </svg>
+              </div>
+              <input type="text" id="teacher-search-input" oninput="onSearchTeacherInput()" autocomplete="off"
+                placeholder="พิมพ์ค้นหาชื่อ-นามสกุล หรือกลุ่มสาระฯ..."
+                class="w-full pl-10 pr-9 py-2 rounded-2xl bg-sky-50/50 border border-sky-200/80 focus:bg-white focus:border-sky-400 focus:ring-4 focus:ring-sky-100 outline-none transition-all text-xs sm:text-sm text-slate-700" />
+              <button id="teacher-search-clear" type="button" onclick="clearTeacherSearch()" title="ล้างคำค้นหา"
+                class="hidden absolute inset-y-0 right-2.5 my-auto w-6 h-6 rounded-full bg-slate-200/80 hover:bg-slate-300 text-slate-600 flex items-center justify-center text-xs transition-colors">
+                ×
+              </button>
+            </div>
+
+            <div class="relative">
+              <select id="teacher-name" onchange="onSelectTeacher()"
+                class="w-full appearance-none px-4 py-2.5 pr-10 rounded-2xl bg-slate-50/80 border border-slate-200 focus:bg-white focus:border-sky-400 focus:ring-4 focus:ring-sky-100 outline-none transition-all text-sm text-slate-700 cursor-pointer">
+                <option value="" disabled selected>-- กรุณาเลือกชื่อ-นามสกุลของท่าน --</option>
+              </select>
+              <div class="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-slate-400">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                </svg>
+              </div>
+            </div>
+            <p class="text-[11px] text-slate-400">🔒 รายชื่อที่มีสัญลักษณ์แม่กุญแจ คือผู้ที่ส่งแบบสำรวจเรียบร้อยแล้ว</p>
+          </div>
+
+          <!-- Department Dropdown -->
+          <div>
+            <label for="teacher-dept" class="block text-sm font-medium text-slate-700 mb-2">
+              กลุ่มสาระการเรียนรู้ / สังกัด <span class="text-rose-500">*</span>
+            </label>
+            <div class="relative">
+              <select id="teacher-dept" onchange="toggleOtherDept()"
+                class="w-full appearance-none px-4 py-2.5 pr-10 rounded-2xl bg-slate-50/80 border border-slate-200 focus:bg-white focus:border-sky-400 focus:ring-4 focus:ring-sky-100 outline-none transition-all text-sm text-slate-700 cursor-pointer">
+                <option value="" disabled selected>-- กรุณาเลือกกลุ่มสาระการเรียนรู้ --</option>
+                <option value="กลุ่มสาระฯ ภาษาไทย">กลุ่มสาระฯ ภาษาไทย</option>
+                <option value="กลุ่มสาระฯ คณิตศาสตร์">กลุ่มสาระฯ คณิตศาสตร์</option>
+                <option value="กลุ่มสาระฯ วิทยาศาสตร์และเทคโนโลยี">กลุ่มสาระฯ วิทยาศาสตร์และเทคโนโลยี</option>
+                <option value="กลุ่มสาระฯ สังคมศึกษา ศาสนา และวัฒนธรรม">กลุ่มสาระฯ สังคมศึกษา ศาสนา และวัฒนธรรม</option>
+                <option value="กลุ่มสาระฯ สุขศึกษาและพลศึกษา">กลุ่มสาระฯ สุขศึกษาและพลศึกษา</option>
+                <option value="กลุ่มสาระฯ ศิลปะ">กลุ่มสาระฯ ศิลปะ</option>
+                <option value="กลุ่มสาระฯ การงานอาชีพ">กลุ่มสาระฯ การงานอาชีพ</option>
+                <option value="กลุ่มสาระฯ ภาษาต่างประเทศ">กลุ่มสาระฯ ภาษาต่างประเทศ</option>
+                <option value="กิจกรรมพัฒนาผู้เรียน / แนะแนว">กิจกรรมพัฒนาผู้เรียน / แนะแนว</option>
+                <option value="ระดับปฐมวัย">ระดับปฐมวัย</option>
+                <option value="ผู้บริหาร / บุคลากรทางการศึกษา">ผู้บริหาร / บุคลากรทางการศึกษา</option>
+                <option value="อื่นๆ">อื่นๆ (โปรดระบุ)</option>
+              </select>
+              <div class="pointer-events-none absolute inset-y-0 right-3.5 flex items-center text-slate-400">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                </svg>
+              </div>
+            </div>
+            <!-- Extra input when "อื่นๆ" is selected -->
+            <div id="teacher-dept-other-wrapper" class="hidden mt-2.5 animate-fade-in">
+              <input type="text" id="teacher-dept-other" placeholder="กรุณาระบุสังกัดหรือโรงเรียนของท่าน..."
+                class="w-full px-4 py-2 rounded-2xl bg-sky-50/50 border border-sky-200 focus:bg-white focus:border-sky-400 focus:ring-4 focus:ring-sky-100 outline-none transition-all text-sm" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Step 2: Select 4 Subjects from 3 Curricula -->
+      <div class="space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-1">
+          <div class="flex items-center gap-3">
+            <span class="w-8 h-8 rounded-2xl bg-indigo-100 text-indigo-700 text-sm font-bold flex items-center justify-center">2</span>
+            <div>
+              <h2 class="text-base sm:text-lg font-semibold text-slate-800">เลือกรายวิชาที่สนใจ (เลือกได้ 4 รายวิชา)</h2>
+              <p class="text-xs text-slate-500">คลิกที่การ์ดรายวิชาเพื่อเลือก หรือกด "ดูรายละเอียดหลักสูตร" เพื่ออ่านวัตถุประสงค์เพิ่มเติม</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Courses Container (Rendered by JS) -->
+        <div id="courses-container" class="space-y-5"></div>
+      </div>
+
+      <!-- Step 3: Optional Suggestion -->
+      <div class="bg-white/95 backdrop-blur-sm rounded-3xl border border-sky-100 shadow-card p-5 sm:p-6">
+        <div class="flex items-center gap-3 mb-3">
+          <span class="w-8 h-8 rounded-2xl bg-violet-100 text-violet-700 text-sm font-bold flex items-center justify-center">3</span>
+          <div>
+            <h2 class="text-base sm:text-lg font-semibold text-slate-800">ข้อเสนอแนะเพิ่มเติม <span class="text-xs font-normal text-slate-400">(ไม่บังคับ)</span></h2>
+            <p class="text-xs text-slate-500">เช่น ช่วงเวลาที่สะดวกอบรม รูปแบบที่ต้องการ หรือหัวข้อที่อยากเรียนรู้เป็นพิเศษ</p>
+          </div>
+        </div>
+        <textarea id="teacher-suggestion" rows="3" placeholder="พิมพ์ข้อเสนอแนะของท่านที่นี่..."
+          class="w-full px-4 py-3 rounded-2xl bg-slate-50/80 border border-slate-200 focus:bg-white focus:border-violet-400 focus:ring-4 focus:ring-violet-100 outline-none transition-all text-sm"></textarea>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 2: SUMMARY DASHBOARD (CHARTS + RANKING + EXPORT)     -->
+    <!-- ========================================================= -->
+    <section id="view-dashboard" class="hidden space-y-6 animate-fade-in">
+
+      <!-- KPI Summary Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white/95 backdrop-blur-sm rounded-3xl border border-sky-100 p-5 shadow-card flex items-center justify-between">
+          <div>
+            <p class="text-xs font-medium text-slate-500">จำนวนครูที่ร่วมโหวต</p>
+            <p class="mt-1.5 text-3xl font-bold text-indigo-600">
+              <span id="kpi-total-teachers">0</span>
+              <span class="text-sm font-normal text-slate-400">คน</span>
+            </p>
+            <p id="kpi-response-rate" class="text-[11px] text-emerald-600 font-medium mt-1">คิดเป็น 0% ของรายชื่อทั้งหมด</p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center text-xl">👩‍🏫</div>
+        </div>
+
+        <div class="sm:col-span-2 bg-white/95 backdrop-blur-sm rounded-3xl border border-sky-100 p-5 shadow-card flex flex-col justify-center">
+          <div class="flex items-center justify-between gap-2">
+            <p class="text-xs font-medium text-slate-500">🏆 รายวิชายอดนิยมอันดับ 1</p>
+            <span id="kpi-top-votes" class="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold shrink-0">0 โหวต</span>
+          </div>
+          <p id="kpi-top-subject" class="mt-2 text-base sm:text-lg font-bold text-slate-800 leading-snug">-</p>
+          <p id="kpi-top-course" class="mt-1 text-xs text-slate-400">-</p>
+        </div>
+      </div>
+
+      <!-- Modern Interactive Charts Row (Doughnut + Horizontal Bar) -->
+      <div class="grid grid-cols-1 lg:grid-cols-5 gap-5">
+        <!-- Chart 1: Course Share Doughnut -->
+        <div class="lg:col-span-2 bg-white/95 backdrop-blur-sm rounded-3xl border border-sky-100 p-5 sm:p-6 shadow-card flex flex-col">
+          <div class="mb-4">
+            <h2 class="text-base font-semibold text-slate-800">สัดส่วนความสนใจรายหลักสูตร</h2>
+            <p class="text-xs text-slate-500">เปรียบเทียบยอดเลือกสะสมของทั้ง 3 หลักสูตร</p>
+          </div>
+          <div class="relative h-56 w-full flex items-center justify-center my-auto">
+            <canvas id="courseDoughnutChart"></canvas>
+            <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+              <span id="doughnut-center-total" class="text-2xl font-bold text-slate-800">0</span>
+              <span class="text-[11px] text-slate-400">ครั้งที่เลือก</span>
+            </div>
+          </div>
+          <div id="doughnut-legend" class="mt-4 space-y-2 text-xs"></div>
+        </div>
+
+        <!-- Chart 2: Respondents by Department Bar Chart -->
+        <div class="lg:col-span-3 bg-white/95 backdrop-blur-sm rounded-3xl border border-sky-100 p-5 sm:p-6 shadow-card flex flex-col">
+          <div class="mb-4">
+            <h2 class="text-base font-semibold text-slate-800">จำนวนผู้ร่วมโหวตแยกตามกลุ่มสาระฯ</h2>
+            <p class="text-xs text-slate-500">แสดงการมีส่วนร่วมของครูแต่ละกลุ่มสาระการเรียนรู้</p>
+          </div>
+          <div id="dept-chart-wrapper" class="relative flex-1 min-h-[250px] w-full">
+            <canvas id="deptBarChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ranking Chart Card -->
+      <div class="bg-white/95 backdrop-blur-sm rounded-3xl border border-sky-100 p-5 sm:p-6 shadow-card">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <div>
+            <h2 class="text-base sm:text-lg font-semibold text-slate-800">อันดับความนิยมรายวิชา (Ranking)</h2>
+            <p class="text-xs text-slate-500">เรียงลำดับจากจำนวนครูที่เลือกมากที่สุดไปน้อยที่สุด</p>
+          </div>
+          <!-- Filter Pills -->
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 sm:pb-0">
+            <button type="button" onclick="setDashboardFilter('ALL')" data-filter="ALL" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-medium bg-indigo-600 text-white shrink-0 transition-colors">ทั้งหมด (13)</button>
+            <button type="button" onclick="setDashboardFilter('C1')" data-filter="C1" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0 transition-colors">หลักสูตรที่ 1</button>
+            <button type="button" onclick="setDashboardFilter('C2')" data-filter="C2" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0 transition-colors">หลักสูตรที่ 2</button>
+            <button type="button" onclick="setDashboardFilter('C3')" data-filter="C3" class="filter-pill px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0 transition-colors">หลักสูตรที่ 3</button>
+          </div>
+        </div>
+
+        <div id="ranking-chart" class="space-y-3.5"></div>
+      </div>
+
+      <!-- Recent Responses Table + Export -->
+      <div class="bg-white/95 backdrop-blur-sm rounded-3xl border border-sky-100 shadow-card overflow-hidden">
+        <div class="p-5 sm:px-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-semibold text-slate-800">รายชื่อผู้ตอบแบบสำรวจ</h2>
+            <p class="text-xs text-slate-500">ข้อมูลการเลือก 4 รายวิชาของครูแต่ละท่าน</p>
+          </div>
+          <button type="button" onclick="exportToCSV()" class="self-start sm:self-center inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs sm:text-sm font-medium shadow-sm transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+            </svg>
+            ส่งออกไฟล์ CSV (Excel)
+          </button>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50/80 border-b border-slate-200 text-xs font-semibold text-slate-500">
+                <th class="py-3 px-4 sm:px-6">วัน-เวลา</th>
+                <th class="py-3 px-4">ชื่อ-นามสกุล</th>
+                <th class="py-3 px-4">กลุ่มสาระฯ / สังกัด</th>
+                <th class="py-3 px-4 sm:px-6">4 รายวิชาที่เลือก</th>
+              </tr>
+            </thead>
+            <tbody id="responses-table-body" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- VIEW 3: ADMIN PANEL                                       -->
+    <!-- ========================================================= -->
+    <section id="view-admin" class="hidden space-y-6 animate-fade-in">
+
+      <!-- Admin Header Banner -->
+      <div class="bg-gradient-to-r from-slate-800 via-indigo-900 to-slate-800 text-white rounded-3xl p-5 sm:p-6 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-2xl bg-white/15 backdrop-blur-sm flex items-center justify-center shrink-0">
+            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-sky-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+            </svg>
+          </div>
+          <div>
+            <span class="inline-block px-2.5 py-0.5 rounded-full bg-emerald-400/20 text-emerald-300 text-[11px] font-medium mb-1">ปลดล็อกสิทธิ์ผู้ดูแลระบบแล้ว</span>
+            <h2 class="text-lg sm:text-xl font-bold">ระบบจัดการรายชื่อครูและสถานะการประเมิน</h2>
+            <p class="text-xs text-slate-300">เพิ่ม/ลบรายชื่อครู ตรวจสอบสถานะ และปลดล็อกสิทธิ์การประเมิน</p>
+          </div>
+        </div>
+        <button type="button" onclick="logoutAdmin()" class="self-start sm:self-center inline-flex items-center gap-1.5 px-4 py-2 rounded-2xl bg-white/10 hover:bg-rose-500/80 border border-white/20 text-xs font-medium text-white transition-colors">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+          </svg>
+          ล็อกหน้าแอดมิน
+        </button>
+      </div>
+
+      <!-- Admin KPI Cards -->
+      <div class="grid grid-cols-3 gap-3 sm:gap-4">
+        <div class="bg-white/95 rounded-3xl border border-sky-100 p-4 sm:p-5 shadow-card">
+          <p class="text-xs text-slate-500">รายชื่อทั้งหมด</p>
+          <p class="mt-1 text-2xl sm:text-3xl font-bold text-slate-800"><span id="admin-kpi-total">0</span> <span class="text-xs font-normal text-slate-400">คน</span></p>
+        </div>
+        <div class="bg-white/95 rounded-3xl border border-emerald-100 p-4 sm:p-5 shadow-card">
+          <p class="text-xs text-emerald-600 font-medium">🔒 ประเมินแล้ว</p>
+          <p class="mt-1 text-2xl sm:text-3xl font-bold text-emerald-600"><span id="admin-kpi-voted">0</span> <span class="text-xs font-normal text-slate-400">คน</span></p>
+        </div>
+        <div class="bg-white/95 rounded-3xl border border-amber-100 p-4 sm:p-5 shadow-card">
+          <p class="text-xs text-amber-600 font-medium">⏳ รอประเมิน</p>
+          <p class="mt-1 text-2xl sm:text-3xl font-bold text-amber-600"><span id="admin-kpi-pending">0</span> <span class="text-xs font-normal text-slate-400">คน</span></p>
+        </div>
+      </div>
+
+      <!-- Security Settings -->
+      <div class="bg-white/95 rounded-3xl border border-indigo-100 p-5 sm:p-6 shadow-card space-y-4">
+        <div class="flex items-center gap-2.5">
+          <span class="w-8 h-8 rounded-2xl bg-indigo-100 text-indigo-700 font-bold text-sm flex items-center justify-center">🛡️</span>
+          <div>
+            <h3 class="text-base font-semibold text-slate-800">ตั้งค่าความปลอดภัยเพิ่มเติม</h3>
+            <p class="text-xs text-slate-500">เปิดหรือปิดโหมดจำกัดสิทธิ์การใช้งานต่ออุปกรณ์ตามความเหมาะสม</p>
+          </div>
+        </div>
+
+        <div class="flex items-start justify-between gap-3 p-4 rounded-2xl bg-slate-50/80 border border-slate-200/80">
+          <div>
+            <p class="text-sm font-semibold text-slate-800">ล็อก 1 เครื่อง ต่อ 1 สิทธิ์ (Device Lock)</p>
+            <p class="text-xs text-slate-500 mt-0.5">ป้องกันการใช้มือถือเครื่องเดียวกดโหวตแทนเพื่อนหลายคน</p>
+            <button type="button" onclick="clearThisDeviceLock()" class="mt-1.5 text-[11px] text-indigo-600 hover:underline font-medium">
+              ล้างสถานะล็อกของเครื่องนี้
+            </button>
+          </div>
+          <input type="checkbox" id="toggle-device-lock" onchange="updateSecuritySettings()" class="mt-1 w-5 h-5 accent-indigo-600 rounded cursor-pointer shrink-0" />
+        </div>
+      </div>
+
+      <!-- Add Teacher Forms (Single + Bulk) -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <!-- Single Add -->
+        <div class="bg-white/95 rounded-3xl border border-sky-100 p-5 sm:p-6 shadow-card space-y-4">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-2xl bg-sky-100 text-sky-700 font-bold text-sm flex items-center justify-center">+</span>
+            <div>
+              <h3 class="text-base font-semibold text-slate-800">เพิ่มรายชื่อครู (ทีละคน)</h3>
+              <p class="text-xs text-slate-500">ระบุชื่อ-นามสกุล และกลุ่มสาระฯ เพื่อแสดงในดรอปดาวน์หน้าแบบฟอร์ม</p>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <div>
+              <label for="admin-new-name" class="block text-xs font-medium text-slate-600 mb-1">ชื่อ - นามสกุล *</label>
+              <input type="text" id="admin-new-name" placeholder="เช่น นางสาวสมหญิง รักสอน"
+                class="w-full px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-sky-400 focus:ring-4 focus:ring-sky-100 outline-none text-sm" />
+            </div>
+            <div>
+              <label for="admin-new-dept" class="block text-xs font-medium text-slate-600 mb-1">กลุ่มสาระการเรียนรู้</label>
+              <select id="admin-new-dept"
+                class="w-full px-3.5 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-sky-400 focus:ring-4 focus:ring-sky-100 outline-none text-sm text-slate-700">
+                <option value="">-- ไม่ระบุ --</option>
+                <option value="กลุ่มสาระฯ ภาษาไทย">กลุ่มสาระฯ ภาษาไทย</option>
+                <option value="กลุ่มสาระฯ คณิตศาสตร์">กลุ่มสาระฯ คณิตศาสตร์</option>
+                <option value="กลุ่มสาระฯ วิทยาศาสตร์และเทคโนโลยี">กลุ่มสาระฯ วิทยาศาสตร์และเทคโนโลยี</option>
+                <option value="กลุ่มสาระฯ สังคมศึกษา ศาสนา และวัฒนธรรม">กลุ่มสาระฯ สังคมศึกษา ศาสนา และวัฒนธรรม</option>
+                <option value="กลุ่มสาระฯ สุขศึกษาและพลศึกษา">กลุ่มสาระฯ สุขศึกษาและพลศึกษา</option>
+                <option value="กลุ่มสาระฯ ศิลปะ">กลุ่มสาระฯ ศิลปะ</option>
+                <option value="กลุ่มสาระฯ การงานอาชีพ">กลุ่มสาระฯ การงานอาชีพ</option>
+                <option value="กลุ่มสาระฯ ภาษาต่างประเทศ">กลุ่มสาระฯ ภาษาต่างประเทศ</option>
+                <option value="กิจกรรมพัฒนาผู้เรียน / แนะแนว">กิจกรรมพัฒนาผู้เรียน / แนะแนว</option>
+                <option value="ระดับปฐมวัย">ระดับปฐมวัย</option>
+                <option value="ผู้บริหาร / บุคลากรทางการศึกษา">ผู้บริหาร / บุคลากรทางการศึกษา</option>
+              </select>
+            </div>
+            <button id="btn-admin-add-single" type="button" onclick="adminAddSingleTeacher()" class="w-full py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm font-medium shadow-sm transition-colors inline-flex items-center justify-center gap-2">
+              บันทึกเพิ่มรายชื่อ
+            </button>
+          </div>
+        </div>
+
+        <!-- Bulk Add -->
+        <div class="bg-white/95 rounded-3xl border border-violet-100 p-5 sm:p-6 shadow-card space-y-4">
+          <div class="flex items-center gap-2.5">
+            <span class="w-8 h-8 rounded-2xl bg-violet-100 text-violet-700 font-bold text-sm flex items-center justify-center">📋</span>
+            <div>
+              <h3 class="text-base font-semibold text-slate-800">นำเข้ารายชื่อแบบวางทีละหลายคน (Bulk)</h3>
+              <p class="text-xs text-slate-500">วางจาก Excel/Word ได้เลย (1 บรรทัดต่อ 1 คน คั่นด้วยจุลภาคหรือ Tab)</p>
+            </div>
+          </div>
+
+          <div class="space-y-3">
+            <textarea id="admin-bulk-names" rows="4" placeholder="รูปแบบ: ชื่อ-นามสกุล, กลุ่มสาระฯ&#10;นางสาวสุดา น่ารัก, กลุ่มสาระฯ ภาษาไทย&#10;นายมานะ อดทน, กลุ่มสาระฯ ศิลปะ"
+              class="w-full px-4 py-2.5 rounded-2xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-violet-400 focus:ring-4 focus:ring-violet-100 outline-none text-sm"></textarea>
+            <button id="btn-admin-bulk-add" type="button" onclick="adminBulkAddTeachers()" class="w-full py-2.5 rounded-2xl bg-violet-600 hover:bg-violet-700 disabled:opacity-60 disabled:cursor-not-allowed text-white text-sm font-medium shadow-sm transition-colors inline-flex items-center justify-center gap-2">
+              นำเข้ารายชื่อทั้งหมด
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Roster Management Table -->
+      <div class="bg-white/95 rounded-3xl border border-sky-100 shadow-card overflow-hidden">
+        <div class="p-5 sm:px-6 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 class="text-base sm:text-lg font-semibold text-slate-800">จัดการรายชื่อและสถานะการล็อก</h3>
+            <p class="text-xs text-slate-500">ตรวจสอบผู้ที่ประเมินแล้ว หรือกด "ปลดล็อก" เพื่อให้ครูท่านนั้นเลือกใหม่ได้</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="text" id="admin-search-roster" oninput="renderAdminRoster()" placeholder="ค้นหาชื่อครู..."
+              class="px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-200 focus:bg-white focus:border-sky-400 outline-none text-xs sm:text-sm w-44 sm:w-56" />
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50/80 border-b border-slate-200 text-xs font-semibold text-slate-500">
+                <th class="py-3 px-4 sm:px-6 w-12">#</th>
+                <th class="py-3 px-4">ชื่อ - นามสกุล</th>
+                <th class="py-3 px-4">กลุ่มสาระฯ / สังกัด</th>
+                <th class="py-3 px-4">สถานะ</th>
+                <th class="py-3 px-4 sm:px-6 text-right">จัดการ</th>
+              </tr>
+            </thead>
+            <tbody id="admin-roster-body" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== STICKY BOTTOM ACTION BAR ==================== -->
+  <div id="sticky-bar" class="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-sky-100 shadow-[0_-8px_25px_-5px_rgba(15,23,42,0.08)]">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex-1 min-w-0">
+        <div class="flex items-center justify-between sm:justify-start gap-3">
+          <span id="sticky-count-text" class="text-sm font-semibold text-slate-800">เลือกแล้ว 0 / 4 รายวิชา</span>
+          <span id="sticky-hours-badge" class="px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-100 text-sky-700 text-xs font-medium">รวม 0 ชั่วโมง</span>
+        </div>
+        <!-- Progress bar -->
+        <div class="w-full sm:max-w-xs h-1.5 bg-slate-100 rounded-full overflow-hidden mt-1.5">
+          <div id="sticky-progress-bar" class="h-full bg-gradient-to-r from-sky-400 to-indigo-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+        <!-- Selected chips -->
+        <div id="sticky-selected-chips" class="flex flex-wrap gap-1.5 mt-1.5"></div>
+      </div>
+
+      <button id="btn-submit" type="button" onclick="submitSurvey()" disabled
+        class="w-full sm:w-auto px-6 py-3 rounded-2xl text-sm font-semibold transition-all shadow-sm bg-slate-200 text-slate-400 cursor-not-allowed shrink-0 inline-flex items-center justify-center gap-2">
+        เลือกให้ครบ 4 รายวิชา
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: COURSE DETAIL ==================== -->
+  <div id="modal-detail" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeModal('modal-detail')">
+    <div class="bg-white rounded-3xl max-w-lg w-full max-h-[85vh] flex flex-col shadow-2xl overflow-hidden animate-fade-in" onclick="event.stopPropagation()">
+      <div id="modal-detail-header" class="p-5 sm:p-6 bg-gradient-to-r from-sky-500 to-indigo-500 text-white flex items-start justify-between gap-3">
+        <div>
+          <span id="modal-detail-badge" class="inline-block px-2.5 py-0.5 rounded-full bg-white/20 text-[11px] font-medium mb-1.5"></span>
+          <h3 id="modal-detail-title" class="text-base sm:text-lg font-bold leading-snug"></h3>
+        </div>
+        <button type="button" onclick="closeModal('modal-detail')" class="p-1.5 rounded-xl bg-white/15 hover:bg-white/25 transition-colors shrink-0">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="modal-detail-body" class="p-5 sm:p-6 overflow-y-auto space-y-4 text-sm text-slate-600"></div>
+      <div class="p-4 border-t border-slate-100 bg-slate-50/70 text-right">
+        <button type="button" onclick="closeModal('modal-detail')" class="px-5 py-2 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-colors">
+          ปิดหน้าต่าง
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: SUBMIT SUCCESS RECEIPT ==================== -->
+  <div id="modal-success" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeModal('modal-success')">
+    <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl p-6 text-center animate-fade-in" onclick="event.stopPropagation()">
+      <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 mx-auto flex items-center justify-center mb-4">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-9 h-9" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+        </svg>
+      </div>
+      <h3 class="text-xl font-bold text-slate-800">บันทึกข้อมูลเรียบร้อยแล้ว!</h3>
+      <p id="success-teacher-info" class="text-xs text-slate-500 mt-1"></p>
+
+      <div class="mt-4 bg-slate-50 rounded-2xl border border-slate-100 p-4 text-left">
+        <p class="text-xs font-semibold text-slate-500 mb-2">รายวิชาที่ท่านเลือกไว้ (4 รายวิชา):</p>
+        <ul id="success-choices-list" class="space-y-1.5 text-xs sm:text-sm text-slate-700"></ul>
+      </div>
+
+      <p class="mt-3 text-[11px] text-emerald-600">🔒 ระบบได้ล็อกรายชื่อของท่านเรียบร้อยแล้ว เพื่อป้องกันการส่งซ้ำ</p>
+
+      <div class="mt-5 flex flex-col sm:flex-row gap-2.5">
+        <button type="button" onclick="goToDashboardAfterSubmit()" class="flex-1 px-4 py-2.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-medium transition-colors">
+          ดูผลสรุปภาพรวม
+        </button>
+        <button type="button" onclick="resetForNextTeacher()" class="flex-1 px-4 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium transition-colors">
+          เลือกคนถัดไป
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ADMIN PIN LOGIN ==================== -->
+  <div id="modal-pin" class="hidden fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeModal('modal-pin')">
+    <div id="pin-card" class="bg-white rounded-3xl max-w-xs w-full shadow-2xl p-6 text-center animate-fade-in" onclick="event.stopPropagation()">
+      <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 mx-auto flex items-center justify-center mb-3">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+        </svg>
+      </div>
+      <h3 class="text-lg font-bold text-slate-800">เข้าสู่ระบบผู้ดูแล (Admin)</h3>
+      <p id="pin-subtitle" class="text-xs text-slate-500 mt-1">กรุณากรอกรหัส PIN 6 หลัก</p>
+
+      <!-- 6 PIN Dots -->
+      <div id="pin-dots" class="flex items-center justify-center gap-3 my-5">
+        <span class="w-3.5 h-3.5 rounded-full border-2 border-slate-300 transition-all"></span>
+        <span class="w-3.5 h-3.5 rounded-full border-2 border-slate-300 transition-all"></span>
+        <span class="w-3.5 h-3.5 rounded-full border-2 border-slate-300 transition-all"></span>
+        <span class="w-3.5 h-3.5 rounded-full border-2 border-slate-300 transition-all"></span>
+        <span class="w-3.5 h-3.5 rounded-full border-2 border-slate-300 transition-all"></span>
+        <span class="w-3.5 h-3.5 rounded-full border-2 border-slate-300 transition-all"></span>
+      </div>
+
+      <p id="pin-error" class="hidden text-xs text-rose-500 font-medium mb-3">รหัส PIN ไม่ถูกต้อง กรุณาลองใหม่</p>
+
+      <!-- Numeric Keypad -->
+      <div class="grid grid-cols-3 gap-2.5">
+        <button type="button" onclick="pressPinKey('1')" class="pin-key-btn h-12 rounded-2xl bg-slate-50 hover:bg-sky-50 active:scale-95 text-slate-800 font-semibold text-lg transition-all border border-slate-100">1</button>
+        <button type="button" onclick="pressPinKey('2')" class="pin-key-btn h-12 rounded-2xl bg-slate-50 hover:bg-sky-50 active:scale-95 text-slate-800 font-semibold text-lg transition-all border border-slate-100">2</button>
+        <button type="button" onclick="pressPinKey('3')" class="pin-key-btn h-12 rounded-2xl bg-slate-50 hover:bg-sky-50 active:scale-95 text-slate-800 font-semibold text-lg transition-all border border-slate-100">3</button>
+        <button type="button" onclick="pressPinKey('4')" class="pin-key-btn h-12 rounded-2xl bg-slate-50 hover:bg-sky-50 active:scale-95 text-slate-800 font-semibold text-lg transition-all border border-slate-100">4</button>
+        <button type="button" onclick="pressPinKey('5')" class="pin-key-btn h-12 rounded-2xl bg-slate-50 hover:bg-sky-50 active:scale-95 text-slate-800 font-semibold text-lg transition-all border border-slate-100">5</button>
+        <button type="button" onclick="pressPinKey('6')" class="pin-key-btn h-12 rounded-2xl bg-slate-50 hover:bg-sky-50 active:scale-95 text-slate-800 font-semibold text-lg transition-all border border-slate-100">6</button>
+        <button type="button" onclick="pressPinKey('7')" class="pin-key-btn h-12 rounded-2xl bg-slate-50 hover:bg-sky-50 active:scale-95 text-slate-800 font-semibold text-lg transition-all border border-slate-100">7</button>
+        <button type="button" onclick="pressPinKey('8')" class="pin-key-btn h-12 rounded-2xl bg-slate-50 hover:bg-sky-50 active:scale-95 text-slate-800 font-semibold text-lg transition-all border border-slate-100">8</button>
+        <button type="button" onclick="pressPinKey('9')" class="pin-key-btn h-12 rounded-2xl bg-slate-50 hover:bg-sky-50 active:scale-95 text-slate-800 font-semibold text-lg transition-all border border-slate-100">9</button>
+        <button type="button" onclick="clearPin()" class="pin-key-btn h-12 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-medium transition-all">ล้าง</button>
+        <button type="button" onclick="pressPinKey('0')" class="pin-key-btn h-12 rounded-2xl bg-slate-50 hover:bg-sky-50 active:scale-95 text-slate-800 font-semibold text-lg transition-all border border-slate-100">0</button>
+        <button type="button" onclick="backspacePin()" class="pin-key-btn h-12 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition-all">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2M3 12l6.414 6.414a2 2 0 001.414.586H19a2 2 0 002-2V7a2 2 0 00-2-2h-8.172a2 2 0 00-1.414.586L3 12z" />
+          </svg>
+        </button>
+      </div>
+
+      <button type="button" onclick="closeModal('modal-pin')" class="mt-4 text-xs text-slate-400 hover:text-slate-600 underline underline-offset-2">
+        ยกเลิก
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CUSTOM CONFIRMATION ==================== -->
+  <div id="modal-confirm" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4" onclick="closeModal('modal-confirm')">
+    <div class="bg-white rounded-3xl max-w-sm w-full shadow-2xl p-6 text-center animate-fade-in" onclick="event.stopPropagation()">
+      <h3 id="confirm-title" class="text-lg font-bold text-slate-800">ยืนยันการทำรายการ</h3>
+      <p id="confirm-message" class="text-sm text-slate-500 mt-2"></p>
+      <div class="mt-6 flex gap-2.5">
+        <button type="button" onclick="closeModal('modal-confirm')" class="flex-1 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-medium transition-colors">
+          ยกเลิก
+        </button>
+        <button id="confirm-ok-btn" type="button" class="flex-1 py-2.5 rounded-2xl bg-rose-600 hover:bg-rose-700 disabled:opacity-60 text-white text-sm font-medium transition-colors inline-flex items-center justify-center gap-2">
+          ยืนยัน
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+  <script>
+    // =========================================================================
+    // 1. CURRICULA & 13 SUBJECTS DATA
+    // =========================================================================
+    const CURRICULA = [
+      {
+        id: 'C1',
+        shortTitle: 'หลักสูตรที่ 1',
+        icon: '🤖',
+        title: 'หลักสูตรครูหัวใจนวัตกร ขับเคลื่อนการเรียนรู้สู่อนาคตด้วย AI',
+        subtitle: '(ฉบับปรับปรุง วันที่ 5 พ.ค. 2569) • 4 รายวิชา รวม 12 ชั่วโมง',
+        colorHex: '#0ea5e9',
+        theme: {
+          headerGradient: 'from-sky-500 to-blue-600',
+          badgeBg: 'bg-sky-50 text-sky-700 border-sky-200',
+          selectedCard: 'bg-sky-50/90 border-sky-400 ring-2 ring-sky-200',
+          checkBg: 'bg-sky-500 border-sky-500 text-white',
+          barGradient: 'from-sky-400 to-blue-500',
+        },
+        objectives: [
+          'เพื่อพัฒนาครูให้มีความเข้าใจบริบทการเปลี่ยนแปลงของโลกยุคเทคโนโลยีพลิกผัน',
+          'เพื่อพัฒนาความสามารถของครูในการสร้างสรรค์สื่อ นวัตกรรม และสภาพแวดล้อมการเรียนรู้ด้วย AI อย่างมีคุณภาพ',
+          'เพื่อเสริมสร้างสมรรถนะครูในการออกแบบการจัดการเรียนรู้ที่บูรณาการเทคโนโลยีปัญญาประดิษฐ์เพื่อส่งเสริมการคิดอย่างมีวิจารณญาณของผู้เรียนในยุคเทคโนโลยีพลิกผัน'
+        ],
+        methods: 'บรรยาย สาธิตและยกตัวอย่าง ฝึกปฏิบัติ แลกเปลี่ยนเรียนรู้ และเรียนรู้ด้วยตนเอง',
+        evaluation: 'ระยะเวลาเข้ารับการพัฒนาไม่น้อยกว่าร้อยละ 80 • ผลสัมฤทธิ์การพัฒนาไม่น้อยกว่าร้อยละ 80 • คุณลักษณะที่พึงประสงค์/สมรรถนะที่สำคัญอยู่ในระดับดีขึ้นไป',
+        outcomes: [
+          'ครูและบุคลากรทางการศึกษามีความรู้ ความเข้าใจ และสมรรถนะด้านการใช้ปัญญาประดิษฐ์และจริยธรรมปัญญาประดิษฐ์ สามารถใช้และกำกับการใช้ AI เพื่อการจัดการเรียนรู้ได้อย่างเหมาะสม ปลอดภัย และมีวิจารณญาณ',
+          'ครูสามารถออกแบบการจัดการเรียนรู้ด้วยเทคโนโลยีปัญญาประดิษฐ์ ได้อย่างมีวิจารณญาณ',
+          'ผู้เรียนได้รับการจัดการเรียนรู้ที่มีคุณภาพ สามารถใช้ปัญญาประดิษฐ์เป็นเครื่องมือสนับสนุนการเรียนรู้ได้อย่างสร้างสรรค์และมีจริยธรรม'
+        ],
+        subjects: [
+          { id: 'C1-01', name: 'ครูยุคเทคโนโลยีพลิกผันกับโลกการศึกษาใหม่ และจริยธรรมปัญญาประดิษฐ์', hours: 3 },
+          { id: 'C1-02', name: 'การจัดการเรียนรู้ด้วยเทคโนโลยีปัญญาประดิษฐ์', hours: 3 },
+          { id: 'C1-03', name: 'AI Toolkit ออกแบบนวัตกรรมสื่อการเรียนรู้', hours: 3 },
+          { id: 'C1-04', name: 'การออกแบบแผนการจัดกิจกรรมการเรียนรู้ที่บูรณาการเทคโนโลยีปัญญาประดิษฐ์อย่างสร้างสรรค์', hours: 3 }
+        ]
+      },
+      {
+        id: 'C2',
+        shortTitle: 'หลักสูตรที่ 2',
+        icon: '✨',
+        title: 'หลักสูตร เสริมพลังครูสร้างนวัตกรรมสื่อการสอนด้วย AI เพื่อการเรียนรู้ในยุคดิจิทัล',
+        subtitle: '5 รายวิชา รวม 15 ชั่วโมง',
+        colorHex: '#8b5cf6',
+        theme: {
+          headerGradient: 'from-violet-500 to-purple-600',
+          badgeBg: 'bg-violet-50 text-violet-700 border-violet-200',
+          selectedCard: 'bg-violet-50/90 border-violet-400 ring-2 ring-violet-200',
+          checkBg: 'bg-violet-500 border-violet-500 text-white',
+          barGradient: 'from-violet-400 to-purple-500',
+        },
+        objectives: [
+          'มีความรู้ความเข้าใจเกี่ยวกับเครื่องมือ AI สำหรับการออกแบบและพัฒนาสื่อการสอน',
+          'สามารถสร้างนวัตกรรมสื่อการสอนโดยใช้เทคโนโลยี AI สำหรับการเรียนรู้ในยุคดิจิทัล'
+        ],
+        methods: 'บรรยาย สาธิตและยกตัวอย่าง ฝึกปฏิบัติ แลกเปลี่ยนเรียนรู้ และเรียนรู้ด้วยตนเอง',
+        evaluation: 'ระยะเวลาเข้ารับการพัฒนาไม่น้อยกว่าร้อยละ 80 • ผลสัมฤทธิ์การพัฒนาไม่น้อยกว่าร้อยละ 80 • คุณลักษณะที่พึงประสงค์อยู่ในระดับดีขึ้นไป',
+        outcomes: [
+          'ผู้เข้ารับการพัฒนามีความรู้ความเข้าใจในการใช้เทคโนโลยี AI สำหรับสร้างนวัตกรรมการสอน',
+          'ผู้เข้ารับการพัฒนาสามารถประยุกต์ใช้เทคโนโลยี AI สำหรับสร้างนวัตกรรมการสอนได้'
+        ],
+        subjects: [
+          { id: 'C2-01', name: 'แนวคิดการออกแบบและสร้างนวัตกรรมการสอนด้วยแนวคิดเชิงนวัตกรรม', hours: 3 },
+          { id: 'C2-02', name: 'การออกแบบบทเรียนอย่างสร้างสรรค์ด้วยเทคโนโลยี AI', hours: 3 },
+          { id: 'C2-03', name: 'การใช้เครื่องมือ AI ในการสร้างสื่อบทเรียนวิดีโอ', hours: 3 },
+          { id: 'C2-04', name: 'AI จัดการสื่อการสอนอย่างมืออาชีพ', hours: 3 },
+          { id: 'C2-05', name: 'เปลี่ยนการวัดผลให้สนุกด้วยเกมการเรียนรู้', hours: 3 }
+        ]
+      },
+      {
+        id: 'C3',
+        shortTitle: 'หลักสูตรที่ 3',
+        icon: '🎨',
+        title: 'หลักสูตรการสร้างสื่อการเรียนรู้ สุดปัง !! สำหรับครู สังกัดกระทรวงศึกษาธิการ',
+        subtitle: '4 รายวิชา รวม 12 ชั่วโมง',
+        colorHex: '#10b981',
+        theme: {
+          headerGradient: 'from-emerald-500 to-teal-600',
+          badgeBg: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+          selectedCard: 'bg-emerald-50/90 border-emerald-400 ring-2 ring-emerald-200',
+          checkBg: 'bg-emerald-500 border-emerald-500 text-white',
+          barGradient: 'from-emerald-400 to-teal-500',
+        },
+        objectives: [
+          'มีความรู้ ความเข้าใจ ในการสร้างสื่อการเรียนรู้',
+          'สามารถออกแบบและสร้างสื่อการเรียนรู้อย่างสร้างสรรค์'
+        ],
+        methods: 'บรรยาย, แบ่งกลุ่ม, สาธิตและยกตัวอย่าง, ฝึกปฏิบัติ, แลกเปลี่ยนเรียนรู้ และเรียนรู้ด้วยตนเอง',
+        evaluation: 'ระยะเวลาเข้ารับการพัฒนาไม่น้อยกว่าร้อยละ 80 • ผลสัมฤทธิ์การพัฒนาไม่น้อยกว่าร้อยละ 80 • คุณลักษณะอันพึงประสงค์อยู่ในระดับดีขึ้นไป',
+        outcomes: [
+          'ครูผู้สอนใช้เทคโนโลยีดิจิทัลในการจัดการเรียนรู้ได้อย่างสร้างสรรค์เพื่อให้ผู้เรียนมีทักษะแห่งศตวรรษที่ 21'
+        ],
+        subjects: [
+          { id: 'C3-01', name: 'ออกแบบสื่ออย่างไรให้สุดปัง !!', hours: 2 },
+          { id: 'C3-02', name: 'ปั้นสื่อสวย รวยความรู้', hours: 4 },
+          { id: 'C3-03', name: 'สื่อเคลื่อนไหว เร้าใจผู้เรียน', hours: 3 },
+          { id: 'C3-04', name: 'สื่อสุดล้ำผสานความเสมือนจริง', hours: 3 }
+        ]
+      }
+    ];
+
+    const ALL_SUBJECTS = CURRICULA.flatMap(course =>
+      course.subjects.map(subj => ({
+        ...subj,
+        courseId: course.id,
+        courseShort: course.shortTitle,
+        courseTitle: course.title,
+        theme: course.theme,
+        colorHex: course.colorHex
+      }))
+    );
+
+    // =========================================================================
+    // 2. CONFIGURATION, VERCEL PROXY / GAS API & STATE MANAGEMENT
+    // =========================================================================
+
+    // ค่าเริ่มต้นใช้งานผ่าน Vercel Serverless Proxy (/api/gas) ซึ่งอ่าน GAS_API_URL จาก Vercel Env Vars
+    const VERCEL_PROXY_ENDPOINT = '/api/gas';
+
+    // (ตัวเลือกเสริม) หากเปิดไฟล์ HTML ตรงๆ โดยไม่ผ่าน Vercel สามารถวางลิงก์ GAS Web App URL ที่นี่ได้
+    const DIRECT_GAS_API_URL = '';
+
+    const MAX_SELECTION = 4;
+    const DEMO_ADMIN_PIN = '123456';
+
+    const DEMO_KEYS = {
+      roster: 'ts_demo_roster_v2',
+      responses: 'ts_demo_responses_v2',
+      settings: 'ts_demo_settings_v2',
+      deviceVoted: 'ts_demo_device_voted_v2'
+    };
+    const LIVE_DEVICE_VOTED_KEY = 'ts_live_device_voted_v2';
+
+    const SPINNER_SVG = `
+      <svg class="w-4 h-4 animate-spin shrink-0" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+      </svg>
+    `;
+
+    let selectedIds = [];
+    let dashboardFilter = 'ALL';
+    let courseChartInstance = null;
+    let deptChartInstance = null;
+    let isAdminUnlocked = false;
+    let verifiedAdminPin = '';
+    let enteredPin = '';
+    let isVerifyingPin = false;
+    let isSubmitting = false;
+    let isAdminBusy = false;
+    let activeTab = 'form';
+    let teacherSearchQuery = '';
+    let connectionMode = 'checking'; // 'vercel_live' | 'direct_live' | 'demo'
+    let notConfiguredHint = false;
+
+    function getApiEndpoint() {
+      if (typeof DIRECT_GAS_API_URL === 'string' && DIRECT_GAS_API_URL.trim().startsWith('https://script.google.com/')) {
+        return DIRECT_GAS_API_URL.trim();
+      }
+      if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+        return VERCEL_PROXY_ENDPOINT;
+      }
+      return '';
+    }
+
+    function isLiveMode() {
+      return connectionMode === 'vercel_live' || connectionMode === 'direct_live';
+    }
+
+    function setLoading(show, message = 'กำลังเชื่อมต่อฐานข้อมูล...') {
+      const overlay = document.getElementById('loading-overlay');
+      const textEl = document.getElementById('loading-text');
+      if (textEl) textEl.textContent = message;
+      if (overlay) overlay.classList.toggle('hidden', !show);
+    }
+
+    function setButtonBusy(btnId, busy, busyLabel, idleLabel) {
+      const btn = document.getElementById(btnId);
+      if (!btn) return;
+      btn.disabled = busy;
+      if (busy) {
+        btn.innerHTML = `${SPINNER_SVG}<span>${escapeHtml(busyLabel)}</span>`;
+      } else {
+        btn.textContent = idleLabel;
+      }
+    }
+
+    function updateConnectionBanner() {
+      const banner = document.getElementById('connection-banner');
+      const dot = document.getElementById('connection-dot');
+      const text = document.getElementById('connection-text');
+      const btnRefresh = document.getElementById('btn-refresh-live');
+      const btnReset = document.getElementById('btn-reset-demo');
+      const pinSubtitle = document.getElementById('pin-subtitle');
+
+      if (isLiveMode()) {
+        const viaText = connectionMode === 'vercel_live' ? 'Vercel + Google Sheets' : 'Google Sheets';
+        banner.className = 'mb-5 bg-white/90 backdrop-blur-sm border border-emerald-200 rounded-2xl px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-600 shadow-sm';
+        dot.className = 'inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-100 text-emerald-600 font-bold shrink-0';
+        dot.textContent = '✓';
+        text.innerHTML = `<strong class="text-emerald-700">เชื่อมต่อฐานข้อมูลแล้ว (${viaText}):</strong> ข้อมูลทั้งหมดจะถูกบันทึกและซิงก์แบบเรียลไทม์`;
+        btnRefresh.classList.remove('hidden');
+        btnReset.classList.add('hidden');
+        if (pinSubtitle) pinSubtitle.textContent = 'กรุณากรอกรหัส PIN 6 หลัก';
+      } else {
+        banner.className = 'mb-5 bg-white/85 backdrop-blur-sm border border-sky-100 rounded-2xl px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-600 shadow-sm';
+        dot.className = 'inline-flex items-center justify-center w-5 h-5 rounded-full bg-sky-100 text-sky-600 font-bold shrink-0';
+        dot.textContent = 'i';
+        if (notConfiguredHint) {
+          text.innerHTML = `<strong class="text-amber-700">โหมดจำลอง (ยังไม่ได้ตั้งค่า GAS_API_URL บน Vercel):</strong> กรุณาเพิ่ม Environment Variable ชื่อ <code class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 font-semibold">GAS_API_URL</code> ใน Vercel เพื่อเชื่อมต่อ Google Sheets จริง`;
+        } else {
+          text.innerHTML = `<strong class="text-sky-700">โหมดจำลอง (Demo Mode):</strong> ทดลองเลือกวิชา ดูกราฟสรุปผล หรือเข้าหน้าแอดมินด้วย PIN <code class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 font-semibold">123456</code>`;
+        }
+        btnRefresh.classList.add('hidden');
+        btnReset.classList.remove('hidden');
+        if (pinSubtitle) pinSubtitle.textContent = 'กรุณากรอกรหัส PIN 6 หลัก (Demo: 123456)';
+      }
+    }
+
+    // Default Teacher Roster (Demo Mode Only)
+    const DEFAULT_ROSTER = [
+      { id: 'T01', name: 'นางสาวกัลยา รักเรียน', dept: 'กลุ่มสาระฯ ภาษาไทย' },
+      { id: 'T02', name: 'นายธนพล ก้าวหน้า', dept: 'กลุ่มสาระฯ วิทยาศาสตร์และเทคโนโลยี' },
+      { id: 'T03', name: 'นางวิไลวรรณ สุขใจ', dept: 'กลุ่มสาระฯ คณิตศาสตร์' },
+      { id: 'T04', name: 'นายประเสริฐ ชัยชนะ', dept: 'กลุ่มสาระฯ สังคมศึกษา ศาสนา และวัฒนธรรม' },
+      { id: 'T05', name: 'นางสาวปิยะดา มีสุข', dept: 'กลุ่มสาระฯ ภาษาต่างประเทศ' },
+      { id: 'T06', name: 'นายสมชาย ใจดี', dept: 'กลุ่มสาระฯ คณิตศาสตร์' },
+      { id: 'T07', name: 'นางสาวอรุณี ศรีสุข', dept: 'กลุ่มสาระฯ วิทยาศาสตร์และเทคโนโลยี' },
+      { id: 'T08', name: 'นายวีระพงษ์ พัฒนา', dept: 'กลุ่มสาระฯ ศิลปะ' }
+    ];
+
+    const DEFAULT_RESPONSES = [
+      {
+        timestamp: '05/12/2569 09:15',
+        name: 'นางสาวกัลยา รักเรียน',
+        dept: 'กลุ่มสาระฯ ภาษาไทย',
+        choices: ['C1-03', 'C2-03', 'C2-05', 'C3-01'],
+        suggestion: 'อยากให้เน้น Workshop การสร้างเกมและวิดีโอ'
+      },
+      {
+        timestamp: '05/12/2569 09:42',
+        name: 'นายธนพล ก้าวหน้า',
+        dept: 'กลุ่มสาระฯ วิทยาศาสตร์และเทคโนโลยี',
+        choices: ['C1-02', 'C1-03', 'C1-04', 'C3-04'],
+        suggestion: ''
+      },
+      {
+        timestamp: '05/12/2569 10:05',
+        name: 'นางวิไลวรรณ สุขใจ',
+        dept: 'กลุ่มสาระฯ คณิตศาสตร์',
+        choices: ['C1-03', 'C2-02', 'C2-05', 'C3-02'],
+        suggestion: 'สะดวกอบรมวันเสาร์-อาทิตย์'
+      },
+      {
+        timestamp: '05/12/2569 11:20',
+        name: 'นายประเสริฐ ชัยชนะ',
+        dept: 'กลุ่มสาระฯ สังคมศึกษา ศาสนา และวัฒนธรรม',
+        choices: ['C1-01', 'C2-03', 'C2-05', 'C3-03'],
+        suggestion: ''
+      },
+      {
+        timestamp: '05/12/2569 13:10',
+        name: 'นางสาวปิยะดา มีสุข',
+        dept: 'กลุ่มสาระฯ ภาษาต่างประเทศ',
+        choices: ['C1-03', 'C2-02', 'C2-03', 'C2-05'],
+        suggestion: ''
+      }
+    ];
+
+    const DEFAULT_SETTINGS = {
+      deviceLock: false
+    };
+
+    function safeLoadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function safeReadStorage(key, fallback = '') {
+      try {
+        const val = localStorage.getItem(key);
+        return val === null ? fallback : val;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function normalizeChoices(raw) {
+      if (Array.isArray(raw)) {
+        return raw.map(c => String(c || '').trim()).filter(Boolean);
+      }
+      if (typeof raw === 'string' && raw.trim()) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) {
+            return parsed.map(c => String(c || '').trim()).filter(Boolean);
+          }
+        } catch (e) {
+          return raw.split(',').map(c => c.trim()).filter(Boolean);
+        }
+      }
+      return [];
+    }
+
+    function normalizeResponseEntry(entry) {
+      return {
+        timestamp: String(entry && entry.timestamp ? entry.timestamp : '').trim(),
+        name: String(entry && entry.name ? entry.name : '').trim(),
+        dept: String(entry && entry.dept ? entry.dept : '').trim(),
+        choices: normalizeChoices(entry ? entry.choices : []),
+        suggestion: String(entry && entry.suggestion ? entry.suggestion : '').trim()
+      };
+    }
+
+    function parseBoolean(val) {
+      if (val === true) return true;
+      if (val === false || val === null || val === undefined) return false;
+      const s = String(val).trim().toUpperCase();
+      return s === 'TRUE' || s === '1' || s === 'YES';
+    }
+
+    let teacherRoster = [];
+    let responses = [];
+    let securitySettings = { ...DEFAULT_SETTINGS };
+    let deviceVotedFlag = false;
+
+    function loadDemoState() {
+      teacherRoster = safeLoadJSON(DEMO_KEYS.roster, null) || DEFAULT_ROSTER.map(t => ({ ...t }));
+      const rawResponses = safeLoadJSON(DEMO_KEYS.responses, null) || DEFAULT_RESPONSES;
+      responses = rawResponses.map(normalizeResponseEntry);
+      securitySettings = safeLoadJSON(DEMO_KEYS.settings, null) || { ...DEFAULT_SETTINGS };
+      deviceVotedFlag = safeReadStorage(DEMO_KEYS.deviceVoted, 'false') === 'true';
+    }
+
+    function saveState() {
+      try {
+        if (isLiveMode()) {
+          localStorage.setItem(LIVE_DEVICE_VOTED_KEY, deviceVotedFlag ? 'true' : 'false');
+        } else {
+          localStorage.setItem(DEMO_KEYS.roster, JSON.stringify(teacherRoster));
+          localStorage.setItem(DEMO_KEYS.responses, JSON.stringify(responses));
+          localStorage.setItem(DEMO_KEYS.settings, JSON.stringify(securitySettings));
+          localStorage.setItem(DEMO_KEYS.deviceVoted, deviceVotedFlag ? 'true' : 'false');
+        }
+      } catch (e) {
+        // Ignore storage errors in sandboxed contexts
+      }
+    }
+
+    // ---- API Communication (Vercel /api/gas Proxy or Direct GAS URL) ----
+    async function parseApiJson(res) {
+      const text = await res.text();
+      let data = null;
+      try {
+        data = JSON.parse(text);
+      } catch (e) {
+        throw new Error(`เซิร์ฟเวอร์ตอบกลับไม่ใช่ JSON (HTTP ${res.status})`);
+      }
+      if (!res.ok || data.ok === false || data.success === false) {
+        const err = new Error(data.error || `HTTP ${res.status}`);
+        err.notConfigured = Boolean(data.notConfigured);
+        throw err;
+      }
+      return data;
+    }
+
+    async function apiGetAll(nocache = false) {
+      const endpoint = getApiEndpoint();
+      if (!endpoint) throw new Error('ไม่มี API Endpoint สำหรับการเชื่อมต่อ');
+      const sep = endpoint.includes('?') ? '&' : '?';
+      const url = `${endpoint}${sep}action=getAll${nocache ? '&nocache=1' : ''}&_t=${Date.now()}`;
+      const res = await fetch(url, { method: 'GET', redirect: 'follow' });
+      return parseApiJson(res);
+    }
+
+    async function apiPost(payload) {
+      const endpoint = getApiEndpoint();
+      if (!endpoint) throw new Error('ไม่มี API Endpoint สำหรับการเชื่อมต่อ');
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      return parseApiJson(res);
+    }
+
+    async function initializeConnection() {
+      const endpoint = getApiEndpoint();
+      if (!endpoint) {
+        connectionMode = 'demo';
+        notConfiguredHint = false;
+        loadDemoState();
+        updateConnectionBanner();
+        applySecurityUI();
+        renderTeacherDropdown();
+        renderCourses();
+        updateStickyBar();
+        updateDashboard();
+        return;
+      }
+
+      setLoading(true, 'กำลังโหลดข้อมูลจาก Google Sheets...');
+      try {
+        const data = await apiGetAll(false);
+        connectionMode = endpoint === VERCEL_PROXY_ENDPOINT ? 'vercel_live' : 'direct_live';
+        notConfiguredHint = false;
+        teacherRoster = Array.isArray(data.teachers) ? data.teachers : [];
+        responses = Array.isArray(data.responses) ? data.responses.map(normalizeResponseEntry) : [];
+        securitySettings.deviceLock = data.settings ? parseBoolean(data.settings.deviceLock) : false;
+        deviceVotedFlag = safeReadStorage(LIVE_DEVICE_VOTED_KEY, 'false') === 'true';
+
+        updateConnectionBanner();
+        applySecurityUI();
+        renderTeacherDropdown();
+        renderCourses();
+        updateStickyBar();
+        updateDashboard();
+        if (isAdminUnlocked) renderAdminRoster();
+      } catch (err) {
+        console.error('Init connection error:', err);
+        connectionMode = 'demo';
+        notConfiguredHint = Boolean(err && err.notConfigured);
+        loadDemoState();
+        updateConnectionBanner();
+        applySecurityUI();
+        renderTeacherDropdown();
+        renderCourses();
+        updateStickyBar();
+        updateDashboard();
+        if (!notConfiguredHint) {
+          showToast(`เชื่อมต่อ Google Sheets ไม่สำเร็จ (${err.message}) กำลังแสดงโหมดจำลอง`, 'warning');
+        }
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function loadAllData(silent = false) {
+      if (!isLiveMode()) return;
+      if (!silent) setLoading(true, 'กำลังโหลดข้อมูลจาก Google Sheets...');
+      try {
+        const data = await apiGetAll(true);
+        teacherRoster = Array.isArray(data.teachers) ? data.teachers : [];
+        responses = Array.isArray(data.responses) ? data.responses.map(normalizeResponseEntry) : [];
+        if (data.settings) {
+          securitySettings.deviceLock = parseBoolean(data.settings.deviceLock);
+        }
+        applySecurityUI();
+        renderTeacherDropdown();
+        renderCourses();
+        updateStickyBar();
+        updateDashboard();
+        if (isAdminUnlocked) renderAdminRoster();
+        if (!silent) showToast('ซิงก์ข้อมูลจาก Google Sheets เรียบร้อยแล้ว', 'success');
+      } catch (err) {
+        console.error('Load Error:', err);
+        if (!silent) {
+          showToast(`เชื่อมต่อ Google Sheets ไม่สำเร็จ: ${err.message}`, 'error');
+        }
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    }
+
+    function hasTeacherVoted(name) {
+      const target = String(name || '').trim().toLowerCase();
+      if (!target) return false;
+      return responses.some(r => String(r.name || '').trim().toLowerCase() === target);
+    }
+
+    function resetDemoData() {
+      if (isLiveMode()) return;
+      openConfirmModal(
+        'รีเซ็ตข้อมูลจำลองทั้งหมด?',
+        'ระบบจะคืนค่ารายชื่อครู ผลโหวตเริ่มต้น และปลดล็อกเครื่องนี้กลับเป็นค่าเริ่มต้น',
+        () => {
+          teacherRoster = DEFAULT_ROSTER.map(t => ({ ...t }));
+          responses = DEFAULT_RESPONSES.map(normalizeResponseEntry);
+          securitySettings = { ...DEFAULT_SETTINGS };
+          deviceVotedFlag = false;
+          selectedIds = [];
+          teacherSearchQuery = '';
+          const searchEl = document.getElementById('teacher-search-input');
+          if (searchEl) searchEl.value = '';
+          saveState();
+          applySecurityUI();
+          renderTeacherDropdown();
+          renderCourses();
+          updateStickyBar();
+          updateDashboard();
+          if (isAdminUnlocked) renderAdminRoster();
+          showToast('รีเซ็ตข้อมูลจำลองเรียบร้อยแล้ว', 'info');
+        }
+      );
+    }
+
+    // =========================================================================
+    // 3. FORM VIEW RENDERING & INTERACTIONS
+    // =========================================================================
+    function isDeviceLockedOut() {
+      return Boolean(securitySettings.deviceLock && deviceVotedFlag);
+    }
+
+    function applySecurityUI() {
+      const lockedOut = isDeviceLockedOut();
+      const deviceBanner = document.getElementById('device-lock-banner');
+      if (deviceBanner) {
+        deviceBanner.classList.toggle('hidden', !lockedOut);
+      }
+
+      const toggleDevice = document.getElementById('toggle-device-lock');
+      if (toggleDevice) toggleDevice.checked = securitySettings.deviceLock;
+
+      ['teacher-search-input', 'teacher-name', 'teacher-dept', 'teacher-dept-other', 'teacher-suggestion'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = lockedOut;
+      });
+    }
+
+    function onSearchTeacherInput() {
+      const input = document.getElementById('teacher-search-input');
+      const clearBtn = document.getElementById('teacher-search-clear');
+      teacherSearchQuery = input ? input.value : '';
+      if (clearBtn) {
+        clearBtn.classList.toggle('hidden', !teacherSearchQuery.trim());
+      }
+      renderTeacherDropdown();
+    }
+
+    function clearTeacherSearch() {
+      const input = document.getElementById('teacher-search-input');
+      const clearBtn = document.getElementById('teacher-search-clear');
+      if (input) input.value = '';
+      if (clearBtn) clearBtn.classList.add('hidden');
+      teacherSearchQuery = '';
+      renderTeacherDropdown();
+    }
+
+    function renderTeacherDropdown() {
+      const selectEl = document.getElementById('teacher-name');
+      const countEl = document.getElementById('teacher-search-count');
+      const currentVal = selectEl.value;
+      const votedCount = teacherRoster.filter(t => hasTeacherVoted(t.name)).length;
+
+      document.getElementById('roster-progress-badge').textContent = `ประเมินแล้ว ${votedCount} / ${teacherRoster.length} คน`;
+
+      const query = teacherSearchQuery.trim().toLowerCase();
+      const filteredRoster = query
+        ? teacherRoster.filter(t =>
+            String(t.name || '').toLowerCase().includes(query) ||
+            String(t.dept || '').toLowerCase().includes(query)
+          )
+        : teacherRoster;
+
+      if (countEl) {
+        countEl.textContent = query ? `พบ ${filteredRoster.length} / ${teacherRoster.length} คน` : `ทั้งหมด ${teacherRoster.length} คน`;
+      }
+
+      let emptyLabel = '-- กรุณาเลือกชื่อ-นามสกุลของท่าน --';
+      if (teacherRoster.length === 0) {
+        emptyLabel = '-- ยังไม่มีรายชื่อครู (กรุณาเพิ่มรายชื่อในหน้าแอดมิน) --';
+      } else if (filteredRoster.length === 0) {
+        emptyLabel = `-- ไม่พบรายชื่อที่ตรงกับ "${teacherSearchQuery.trim()}" --`;
+      }
+
+      let html = `<option value="" disabled ${!currentVal ? 'selected' : ''}>${escapeHtml(emptyLabel)}</option>`;
+      filteredRoster.forEach(t => {
+        const voted = hasTeacherVoted(t.name);
+        if (voted) {
+          html += `<option value="${escapeHtml(t.name)}" disabled>🔒 ${escapeHtml(t.name)} (ประเมินแล้ว)</option>`;
+        } else {
+          const isSelected = currentVal === t.name ? 'selected' : '';
+          html += `<option value="${escapeHtml(t.name)}" ${isSelected}>${escapeHtml(t.name)}</option>`;
+        }
+      });
+
+      selectEl.innerHTML = html;
+      const stillVisible = filteredRoster.some(t => t.name === currentVal);
+      if ((currentVal && hasTeacherVoted(currentVal)) || (currentVal && !stillVisible)) {
+        selectEl.value = '';
+      }
+    }
+
+    function onSelectTeacher() {
+      const selectedName = document.getElementById('teacher-name').value;
+      const teacher = teacherRoster.find(t => t.name === selectedName);
+      const deptEl = document.getElementById('teacher-dept');
+      const otherWrapper = document.getElementById('teacher-dept-other-wrapper');
+      const otherInput = document.getElementById('teacher-dept-other');
+
+      if (teacher && teacher.dept) {
+        const optionExists = Array.from(deptEl.options).some(opt => opt.value === teacher.dept);
+        if (optionExists) {
+          deptEl.value = teacher.dept;
+          otherWrapper.classList.add('hidden');
+          otherInput.value = '';
+        } else {
+          deptEl.value = 'อื่นๆ';
+          otherWrapper.classList.remove('hidden');
+          otherInput.value = teacher.dept;
+        }
+      } else {
+        deptEl.value = '';
+        otherWrapper.classList.add('hidden');
+        otherInput.value = '';
+      }
+    }
+
+    function toggleOtherDept() {
+      const deptVal = document.getElementById('teacher-dept').value;
+      const otherWrapper = document.getElementById('teacher-dept-other-wrapper');
+      if (deptVal === 'อื่นๆ') {
+        otherWrapper.classList.remove('hidden');
+        document.getElementById('teacher-dept-other').focus();
+      } else {
+        otherWrapper.classList.add('hidden');
+      }
+    }
+
+    function renderCourses() {
+      const container = document.getElementById('courses-container');
+      const lockedOut = isDeviceLockedOut();
+      const isMaxReached = selectedIds.length >= MAX_SELECTION;
+
+      container.innerHTML = CURRICULA.map(course => {
+        const subjectsHtml = course.subjects.map((subj, index) => {
+          const isSelected = selectedIds.includes(subj.id);
+          const isDisabled = lockedOut || (!isSelected && isMaxReached);
+
+          const cardClass = isSelected
+            ? course.theme.selectedCard
+            : isDisabled
+              ? 'bg-slate-50/70 border-slate-100 opacity-55 cursor-not-allowed'
+              : 'bg-white border-slate-200/80 hover:border-indigo-300 hover:shadow-md cursor-pointer';
+
+          const checkClass = isSelected
+            ? course.theme.checkBg
+            : 'bg-white border-slate-300 text-transparent';
+
+          const statusHint = lockedOut
+            ? 'เครื่องนี้ล็อกสิทธิ์แล้ว'
+            : isSelected
+              ? '✓ เลือกแล้ว'
+              : isDisabled
+                ? 'ครบ 4 วิชาแล้ว'
+                : 'คลิกเพื่อเลือก';
+
+          return `
+            <div onclick="toggleSubject('${subj.id}')"
+              class="card-transition relative rounded-2xl border p-4 flex flex-col justify-between gap-3 select-none ${cardClass}">
+              <div class="flex items-start justify-between gap-2.5">
+                <span class="px-2.5 py-0.5 rounded-xl border text-[11px] font-semibold ${course.theme.badgeBg}">
+                  ${escapeHtml(subj.id)} • รายวิชาที่ ${index + 1}
+                </span>
+                <span class="w-6 h-6 rounded-full border-2 flex items-center justify-center shrink-0 transition-all ${checkClass}">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                </span>
+              </div>
+              <p class="text-sm font-medium text-slate-800 leading-snug">${escapeHtml(subj.name)}</p>
+              <div class="flex items-center justify-between pt-2 border-t border-slate-100/90 text-xs text-slate-500">
+                <span class="inline-flex items-center gap-1">
+                  <svg xmlns="http://www.w3.org/2000/svg" class="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                  </svg>
+                  ${subj.hours} ชั่วโมง
+                </span>
+                <span class="text-[11px] font-medium ${isSelected ? 'text-indigo-600' : 'text-slate-400'}">
+                  ${statusHint}
+                </span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="bg-white/95 backdrop-blur-sm rounded-3xl border border-sky-100 shadow-card overflow-hidden">
+            <div class="p-4 sm:p-5 bg-gradient-to-r ${course.theme.headerGradient} text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div class="flex items-start gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center text-xl shrink-0">
+                  ${course.icon}
+                </div>
+                <div>
+                  <span class="inline-block text-[11px] font-medium px-2 py-0.5 rounded-full bg-white/20 mb-1">${escapeHtml(course.shortTitle)}</span>
+                  <h3 class="text-sm sm:text-base font-bold leading-snug">${escapeHtml(course.title)}</h3>
+                  <p class="text-xs text-white/85 mt-0.5">${escapeHtml(course.subtitle)}</p>
+                </div>
+              </div>
+              <button type="button" onclick="openCourseDetail('${course.id}')"
+                class="self-start sm:self-center shrink-0 inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/20 hover:bg-white/30 backdrop-blur-sm text-xs font-medium text-white transition-colors">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                ดูรายละเอียดหลักสูตร
+              </button>
+            </div>
+            <div class="p-4 sm:p-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+              ${subjectsHtml}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleSubject(subjectId) {
+      if (isDeviceLockedOut()) {
+        showToast('อุปกรณ์นี้ได้ใช้สิทธิ์ส่งแบบสำรวจไปแล้วครับ', 'warning');
+        return;
+      }
+      if (isSubmitting) return;
+
+      const idx = selectedIds.indexOf(subjectId);
+      if (idx > -1) {
+        selectedIds.splice(idx, 1);
+      } else {
+        if (selectedIds.length >= MAX_SELECTION) {
+          showToast('เลือกครบ 4 รายวิชาแล้วครับ หากต้องการเปลี่ยนกรุณากดยกเลิกวิชาเดิมออกก่อน', 'warning');
+          return;
+        }
+        selectedIds.push(subjectId);
+      }
+      renderCourses();
+      updateStickyBar();
+    }
+
+    function updateStickyBar() {
+      const count = selectedIds.length;
+      const totalHours = selectedIds.reduce((sum, id) => {
+        const s = ALL_SUBJECTS.find(item => item.id === id);
+        return sum + (s ? s.hours : 0);
+      }, 0);
+
+      document.getElementById('sticky-count-text').textContent = `เลือกแล้ว ${count} / ${MAX_SELECTION} รายวิชา`;
+      document.getElementById('sticky-hours-badge').textContent = `รวม ${totalHours} ชั่วโมง`;
+      document.getElementById('sticky-progress-bar').style.width = `${(count / MAX_SELECTION) * 100}%`;
+
+      const chipsEl = document.getElementById('sticky-selected-chips');
+      chipsEl.innerHTML = selectedIds.map(id => `
+        <button type="button" onclick="toggleSubject('${escapeHtml(id)}')" title="คลิกเพื่อเอาออก"
+          class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-indigo-50 hover:bg-rose-50 text-indigo-700 hover:text-rose-600 text-[11px] font-semibold transition-colors">
+          <span>${escapeHtml(id)}</span>
+          <span>×</span>
+        </button>
+      `).join('');
+
+      const btn = document.getElementById('btn-submit');
+      if (isSubmitting) {
+        btn.disabled = true;
+        btn.className = 'w-full sm:w-auto px-6 py-3 rounded-2xl text-sm font-semibold transition-all shadow-md bg-indigo-500 text-white opacity-80 cursor-wait shrink-0 inline-flex items-center justify-center gap-2';
+        btn.innerHTML = `${SPINNER_SVG}<span>กำลังบันทึกข้อมูล...</span>`;
+        return;
+      }
+
+      if (isDeviceLockedOut()) {
+        btn.disabled = true;
+        btn.className = 'w-full sm:w-auto px-6 py-3 rounded-2xl text-sm font-semibold transition-all shadow-sm bg-amber-100 text-amber-700 cursor-not-allowed shrink-0 inline-flex items-center justify-center gap-2';
+        btn.textContent = '🔒 อุปกรณ์นี้ใช้สิทธิ์แล้ว';
+        return;
+      }
+
+      if (count === MAX_SELECTION) {
+        btn.disabled = false;
+        btn.className = 'w-full sm:w-auto px-6 py-3 rounded-2xl text-sm font-semibold transition-all shadow-md bg-gradient-to-r from-sky-500 via-indigo-500 to-violet-500 hover:brightness-105 active:scale-95 text-white cursor-pointer shrink-0 inline-flex items-center justify-center gap-2';
+        btn.textContent = '✓ ยืนยันและส่งข้อมูล (4 รายวิชา)';
+      } else {
+        btn.disabled = true;
+        btn.className = 'w-full sm:w-auto px-6 py-3 rounded-2xl text-sm font-semibold transition-all shadow-sm bg-slate-200 text-slate-400 cursor-not-allowed shrink-0 inline-flex items-center justify-center gap-2';
+        btn.textContent = `เลือกอีก ${MAX_SELECTION - count} รายวิชา`;
+      }
+    }
+
+    function openCourseDetail(courseId) {
+      const course = CURRICULA.find(c => c.id === courseId);
+      if (!course) return;
+
+      document.getElementById('modal-detail-header').className = `p-5 sm:p-6 bg-gradient-to-r ${course.theme.headerGradient} text-white flex items-start justify-between gap-3`;
+      document.getElementById('modal-detail-badge').textContent = `${course.icon} ${course.shortTitle} • ${course.subtitle}`;
+      document.getElementById('modal-detail-title').textContent = course.title;
+
+      document.getElementById('modal-detail-body').innerHTML = `
+        <div>
+          <h4 class="font-semibold text-slate-800 mb-1.5 flex items-center gap-1.5">🎯 วัตถุประสงค์ของหลักสูตร</h4>
+          <ul class="list-disc pl-5 space-y-1 text-xs sm:text-sm leading-relaxed">
+            ${course.objectives.map(o => `<li>${escapeHtml(o)}</li>`).join('')}
+          </ul>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-sky-50/70 border border-sky-100">
+          <h4 class="font-semibold text-slate-800 mb-1 text-xs sm:text-sm">📚 วิธีการพัฒนา</h4>
+          <p class="text-xs sm:text-sm text-slate-600">${escapeHtml(course.methods)}</p>
+        </div>
+        <div class="p-3.5 rounded-2xl bg-violet-50/60 border border-violet-100">
+          <h4 class="font-semibold text-slate-800 mb-1 text-xs sm:text-sm">📋 เกณฑ์การวัดและประเมินผล</h4>
+          <p class="text-xs sm:text-sm text-slate-600">${escapeHtml(course.evaluation)}</p>
+        </div>
+        <div>
+          <h4 class="font-semibold text-slate-800 mb-1.5 flex items-center gap-1.5">🌟 ผลลัพธ์การพัฒนา</h4>
+          <ul class="list-disc pl-5 space-y-1 text-xs sm:text-sm leading-relaxed">
+            ${course.outcomes.map(o => `<li>${escapeHtml(o)}</li>`).join('')}
+          </ul>
+        </div>
+      `;
+      document.getElementById('modal-detail').classList.remove('hidden');
+    }
+
+    async function submitSurvey() {
+      if (isSubmitting) return;
+
+      if (isDeviceLockedOut()) {
+        showToast('อุปกรณ์นี้ใช้สิทธิ์ประเมินไปแล้วครับ (เปิดโหมดล็อก 1 เครื่อง/สิทธิ์)', 'error');
+        return;
+      }
+
+      const name = document.getElementById('teacher-name').value.trim();
+      let dept = document.getElementById('teacher-dept').value;
+      const otherDept = document.getElementById('teacher-dept-other').value.trim();
+      const suggestion = document.getElementById('teacher-suggestion').value.trim();
+
+      if (!name) {
+        showToast('กรุณาเลือกชื่อ-นามสกุลของท่านก่อนส่งข้อมูล', 'warning');
+        document.getElementById('teacher-name').focus();
+        return;
+      }
+
+      if (hasTeacherVoted(name)) {
+        showToast('รายชื่อนี้ประเมินเรียบร้อยแล้ว ไม่สามารถส่งซ้ำได้ครับ', 'error');
+        renderTeacherDropdown();
+        return;
+      }
+
+      if (!dept) {
+        showToast('กรุณาเลือกกลุ่มสาระการเรียนรู้ / สังกัด', 'warning');
+        document.getElementById('teacher-dept').focus();
+        return;
+      }
+
+      if (dept === 'อื่นๆ') {
+        if (!otherDept) {
+          showToast('กรุณาระบุชื่อสังกัดหรือโรงเรียนของท่าน', 'warning');
+          document.getElementById('teacher-dept-other').focus();
+          return;
+        }
+        dept = otherDept;
+      }
+
+      if (selectedIds.length !== MAX_SELECTION) {
+        showToast(`กรุณาเลือกรายวิชาให้ครบ ${MAX_SELECTION} รายวิชา`, 'warning');
+        return;
+      }
+
+      const now = new Date();
+      const dd = String(now.getDate()).padStart(2, '0');
+      const mm = String(now.getMonth() + 1).padStart(2, '0');
+      const yyyy = now.getFullYear() + 543;
+      const hh = String(now.getHours()).padStart(2, '0');
+      const min = String(now.getMinutes()).padStart(2, '0');
+
+      const fallbackEntry = {
+        timestamp: `${dd}/${mm}/${yyyy} ${hh}:${min}`,
+        name,
+        dept,
+        choices: [...selectedIds],
+        suggestion
+      };
+
+      isSubmitting = true;
+      updateStickyBar();
+
+      let savedEntry = fallbackEntry;
+
+      if (isLiveMode()) {
+        setLoading(true, 'กำลังบันทึกข้อมูลลง Google Sheets...');
+        try {
+          const res = await apiPost({
+            action: 'submitVote',
+            name,
+            dept,
+            choices: [...selectedIds],
+            suggestion
+          });
+          savedEntry = res.entry ? normalizeResponseEntry(res.entry) : fallbackEntry;
+          responses.unshift(savedEntry);
+          if (securitySettings.deviceLock) {
+            deviceVotedFlag = true;
+          }
+          saveState();
+        } catch (err) {
+          showToast(err.message || 'บันทึกข้อมูลไม่สำเร็จ กรุณาลองใหม่', 'error');
+          isSubmitting = false;
+          setLoading(false);
+          updateStickyBar();
+          await loadAllData(true);
+          return;
+        } finally {
+          isSubmitting = false;
+          setLoading(false);
+        }
+      } else {
+        responses.unshift(fallbackEntry);
+        if (securitySettings.deviceLock) {
+          deviceVotedFlag = true;
+        }
+        saveState();
+        isSubmitting = false;
+      }
+
+      applySecurityUI();
+      renderTeacherDropdown();
+      renderCourses();
+      updateStickyBar();
+      updateDashboard();
+      if (isAdminUnlocked) renderAdminRoster();
+
+      document.getElementById('success-teacher-info').textContent = `${savedEntry.name} • ${savedEntry.dept}`;
+      document.getElementById('success-choices-list').innerHTML = savedEntry.choices.map((id, i) => {
+        const s = ALL_SUBJECTS.find(item => item.id === id);
+        return `<li class="flex items-start gap-2"><span class="font-bold text-indigo-600">${i + 1}.</span><span><strong>${escapeHtml(id)}:</strong> ${escapeHtml(s ? s.name : id)}</span></li>`;
+      }).join('');
+      document.getElementById('modal-success').classList.remove('hidden');
+    }
+
+    function resetForNextTeacher() {
+      closeModal('modal-success');
+      clearTeacherSearch();
+      document.getElementById('teacher-name').value = '';
+      document.getElementById('teacher-dept').value = '';
+      document.getElementById('teacher-dept-other').value = '';
+      document.getElementById('teacher-dept-other-wrapper').classList.add('hidden');
+      document.getElementById('teacher-suggestion').value = '';
+      selectedIds = [];
+      applySecurityUI();
+      renderTeacherDropdown();
+      renderCourses();
+      updateStickyBar();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function goToDashboardAfterSubmit() {
+      resetForNextTeacher();
+      switchTab('dashboard');
+    }
+
+    // =========================================================================
+    // 4. DASHBOARD CHARTS, RANKING & CSV EXPORT
+    // =========================================================================
+    function updateDashboard() {
+      const totalTeachers = responses.length;
+      const totalRoster = teacherRoster.length || 1;
+      const ratePct = Math.min(100, Math.round((totalTeachers / totalRoster) * 100));
+
+      document.getElementById('badge-total-votes').textContent = totalTeachers;
+      document.getElementById('kpi-total-teachers').textContent = totalTeachers;
+      document.getElementById('kpi-response-rate').textContent = `คิดเป็น ${ratePct}% จากรายชื่อทั้งหมด ${teacherRoster.length} คน`;
+
+      const counts = {};
+      ALL_SUBJECTS.forEach(s => { counts[s.id] = 0; });
+      responses.forEach(r => {
+        const list = Array.isArray(r.choices) ? r.choices : [];
+        list.forEach(id => {
+          if (counts[id] !== undefined) counts[id]++;
+        });
+      });
+
+      const rankedAll = ALL_SUBJECTS.map(s => ({
+        ...s,
+        votes: counts[s.id] || 0,
+        pct: totalTeachers > 0 ? Math.round(((counts[s.id] || 0) / totalTeachers) * 100) : 0
+      })).sort((a, b) => b.votes - a.votes);
+
+      if (rankedAll.length > 0 && rankedAll[0].votes > 0) {
+        document.getElementById('kpi-top-subject').textContent = `${rankedAll[0].id}: ${rankedAll[0].name}`;
+        document.getElementById('kpi-top-course').textContent = rankedAll[0].courseTitle;
+        document.getElementById('kpi-top-votes').textContent = `${rankedAll[0].votes} โหวต (${rankedAll[0].pct}%)`;
+      } else {
+        document.getElementById('kpi-top-subject').textContent = 'ยังไม่มีข้อมูลการโหวต';
+        document.getElementById('kpi-top-course').textContent = '-';
+        document.getElementById('kpi-top-votes').textContent = '0 โหวต';
+      }
+
+      const filteredRanking = dashboardFilter === 'ALL'
+        ? rankedAll
+        : rankedAll.filter(item => item.courseId === dashboardFilter);
+
+      const maxVotes = Math.max(1, ...filteredRanking.map(item => item.votes));
+      const rankingEl = document.getElementById('ranking-chart');
+
+      rankingEl.innerHTML = filteredRanking.map((item, idx) => {
+        const widthPct = Math.round((item.votes / maxVotes) * 100);
+        const rankBadge = idx === 0 && item.votes > 0
+          ? '<span class="text-lg leading-none">🥇</span>'
+          : idx === 1 && item.votes > 0
+            ? '<span class="text-lg leading-none">🥈</span>'
+            : idx === 2 && item.votes > 0
+              ? '<span class="text-lg leading-none">🥉</span>'
+              : `<span class="w-6 h-6 rounded-lg bg-slate-100 text-slate-500 text-xs font-semibold flex items-center justify-center">${idx + 1}</span>`;
+
+        return `
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-2 text-xs sm:text-sm">
+              <div class="flex items-center gap-2 min-w-0">
+                <div class="w-6 flex items-center justify-center shrink-0">${rankBadge}</div>
+                <span class="px-2 py-0.5 rounded-lg border text-[11px] font-semibold shrink-0 ${item.theme.badgeBg}">${escapeHtml(item.id)}</span>
+                <span class="font-medium text-slate-700 truncate">${escapeHtml(item.name)}</span>
+              </div>
+              <div class="shrink-0 font-semibold text-slate-800">
+                ${item.votes} <span class="text-xs font-normal text-slate-400">(${item.pct}%)</span>
+              </div>
+            </div>
+            <div class="w-full h-2.5 bg-slate-100 rounded-full overflow-hidden">
+              <div class="h-full rounded-full bg-gradient-to-r ${item.theme.barGradient} transition-all duration-500" style="width: ${widthPct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const tbody = document.getElementById('responses-table-body');
+      if (responses.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-slate-400 text-sm">ยังไม่มีผู้ตอบแบบสำรวจ</td></tr>`;
+      } else {
+        tbody.innerHTML = responses.map(r => {
+          const choices = Array.isArray(r.choices) ? r.choices : [];
+          return `
+            <tr class="hover:bg-slate-50/70 transition-colors">
+              <td class="py-3 px-4 sm:px-6 text-xs text-slate-500 whitespace-nowrap">${escapeHtml(r.timestamp)}</td>
+              <td class="py-3 px-4 font-medium text-slate-800 whitespace-nowrap">${escapeHtml(r.name)}</td>
+              <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(r.dept)}</td>
+              <td class="py-3 px-4 sm:px-6">
+                <div class="flex flex-wrap gap-1">
+                  ${choices.map(id => {
+                    const s = ALL_SUBJECTS.find(item => item.id === id);
+                    const cls = s ? s.theme.badgeBg : 'bg-slate-100 text-slate-600 border-slate-200';
+                    return `<span title="${escapeHtml(s ? s.name : id)}" class="px-2 py-0.5 rounded-lg border text-[11px] font-semibold ${cls}">${escapeHtml(id)}</span>`;
+                  }).join('')}
+                </div>
+                ${r.suggestion ? `<p class="mt-1 text-[11px] text-slate-400 italic">"${escapeHtml(r.suggestion)}"</p>` : ''}
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      renderCharts(counts);
+    }
+
+    function renderCharts(subjectCounts) {
+      if (typeof Chart === 'undefined') return;
+
+      const courseTotals = CURRICULA.map(c =>
+        c.subjects.reduce((sum, s) => sum + (subjectCounts[s.id] || 0), 0)
+      );
+      const grandTotalSelections = courseTotals.reduce((a, b) => a + b, 0);
+      document.getElementById('doughnut-center-total').textContent = grandTotalSelections;
+
+      document.getElementById('doughnut-legend').innerHTML = CURRICULA.map((c, i) => {
+        const val = courseTotals[i];
+        const pct = grandTotalSelections > 0 ? Math.round((val / grandTotalSelections) * 100) : 0;
+        return `
+          <div class="flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-slate-50/80 border border-slate-100">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${c.colorHex}"></span>
+              <span class="text-slate-700 font-medium truncate">${escapeHtml(c.shortTitle)}: ${c.icon}</span>
+            </div>
+            <span class="font-semibold text-slate-800 shrink-0">${val} <span class="text-slate-400 font-normal">(${pct}%)</span></span>
+          </div>
+        `;
+      }).join('');
+
+      const ctx1 = document.getElementById('courseDoughnutChart');
+      if (ctx1) {
+        if (courseChartInstance) courseChartInstance.destroy();
+        courseChartInstance = new Chart(ctx1, {
+          type: 'doughnut',
+          data: {
+            labels: CURRICULA.map(c => c.shortTitle),
+            datasets: [{
+              data: grandTotalSelections > 0 ? courseTotals : [1, 1, 1],
+              backgroundColor: grandTotalSelections > 0
+                ? ['#0ea5e9', '#8b5cf6', '#10b981']
+                : ['#e2e8f0', '#e2e8f0', '#e2e8f0'],
+              borderWidth: 3,
+              borderColor: '#ffffff',
+              hoverOffset: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '68%',
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                enabled: grandTotalSelections > 0,
+                backgroundColor: '#1e293b',
+                padding: 10,
+                cornerRadius: 12,
+                bodyFont: { family: 'Prompt' },
+                titleFont: { family: 'Prompt' }
+              }
+            }
+          }
+        });
+      }
+
+      const deptMap = {};
+      responses.forEach(r => {
+        const shortDept = String(r.dept || 'ไม่ระบุ').replace('กลุ่มสาระฯ ', '');
+        deptMap[shortDept] = (deptMap[shortDept] || 0) + 1;
+      });
+      const deptEntries = Object.entries(deptMap).sort((a, b) => b[1] - a[1]);
+
+      const deptWrapper = document.getElementById('dept-chart-wrapper');
+      if (deptWrapper) {
+        const dynamicHeight = Math.max(250, deptEntries.length * 38);
+        deptWrapper.style.height = `${dynamicHeight}px`;
+      }
+
+      const ctx2 = document.getElementById('deptBarChart');
+      if (ctx2) {
+        if (deptChartInstance) deptChartInstance.destroy();
+        deptChartInstance = new Chart(ctx2, {
+          type: 'bar',
+          data: {
+            labels: deptEntries.length > 0 ? deptEntries.map(e => e[0]) : ['ยังไม่มีข้อมูล'],
+            datasets: [{
+              label: 'จำนวนครู (คน)',
+              data: deptEntries.length > 0 ? deptEntries.map(e => e[1]) : [0],
+              backgroundColor: [
+                'rgba(99, 102, 241, 0.85)',
+                'rgba(14, 165, 233, 0.85)',
+                'rgba(139, 92, 246, 0.85)',
+                'rgba(16, 185, 129, 0.85)',
+                'rgba(244, 114, 182, 0.85)',
+                'rgba(245, 158, 11, 0.85)'
+              ],
+              borderRadius: 10,
+              borderSkipped: false,
+              maxBarThickness: 26
+            }]
+          },
+          options: {
+            indexAxis: 'y',
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: '#1e293b',
+                padding: 10,
+                cornerRadius: 12,
+                bodyFont: { family: 'Prompt' },
+                titleFont: { family: 'Prompt' }
+              }
+            },
+            scales: {
+              x: {
+                beginAtZero: true,
+                ticks: { stepSize: 1, font: { family: 'Prompt', size: 11 }, color: '#64748b' },
+                grid: { color: '#f1f5f9' }
+              },
+              y: {
+                ticks: { font: { family: 'Prompt', size: 11 }, color: '#334155' },
+                grid: { display: false }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    function setDashboardFilter(filter) {
+      dashboardFilter = filter;
+      document.querySelectorAll('.filter-pill').forEach(btn => {
+        if (btn.dataset.filter === filter) {
+          btn.className = 'filter-pill px-3 py-1.5 rounded-xl text-xs font-medium bg-indigo-600 text-white shrink-0 transition-colors';
+        } else {
+          btn.className = 'filter-pill px-3 py-1.5 rounded-xl text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 shrink-0 transition-colors';
+        }
+      });
+      updateDashboard();
+    }
+
+    function sanitizeCsvCell(val) {
+      const str = String(val ?? '');
+      const safe = /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+      return `"${safe.replace(/"/g, '""')}"`;
+    }
+
+    function exportToCSV() {
+      if (responses.length === 0) {
+        showToast('ยังไม่มีข้อมูลสำหรับส่งออก', 'warning');
+        return;
+      }
+
+      const headers = ['วัน-เวลา', 'ชื่อ-นามสกุล', 'กลุ่มสาระฯ / สังกัด', 'รายวิชาที่ 1', 'รายวิชาที่ 2', 'รายวิชาที่ 3', 'รายวิชาที่ 4', 'ข้อเสนอแนะ'];
+      const rows = responses.map(r => {
+        const list = Array.isArray(r.choices) ? r.choices : [];
+        const fixedChoices = [0, 1, 2, 3].map(idx => {
+          const id = list[idx] || '';
+          if (!id) return '';
+          const s = ALL_SUBJECTS.find(item => item.id === id);
+          return s ? `${id}: ${s.name}` : id;
+        });
+        return [
+          r.timestamp || '',
+          r.name || '',
+          r.dept || '',
+          ...fixedChoices,
+          r.suggestion || ''
+        ];
+      });
+
+      const csvContent = '\uFEFF' + [headers, ...rows]
+        .map(row => row.map(sanitizeCsvCell).join(','))
+        .join('\n');
+
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `ผลสำรวจหลักสูตรอบรมครู_${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast('ดาวน์โหลดไฟล์ CSV เรียบร้อยแล้ว', 'success');
+    }
+
+    // =========================================================================
+    // 5. ADMIN PIN, SECURITY & ROSTER MANAGEMENT
+    // =========================================================================
+    function requestAdminAccess() {
+      if (isAdminUnlocked) {
+        switchTab('admin');
+      } else {
+        enteredPin = '';
+        isVerifyingPin = false;
+        setPinPadDisabled(false);
+        updatePinDots();
+        document.getElementById('pin-error').classList.add('hidden');
+        document.getElementById('modal-pin').classList.remove('hidden');
+      }
+    }
+
+    function setPinPadDisabled(disabled) {
+      document.querySelectorAll('.pin-key-btn').forEach(btn => {
+        btn.disabled = disabled;
+        btn.classList.toggle('opacity-50', disabled);
+      });
+    }
+
+    function pressPinKey(digit) {
+      if (isVerifyingPin || enteredPin.length >= 6) return;
+      enteredPin += digit;
+      document.getElementById('pin-error').classList.add('hidden');
+      updatePinDots();
+
+      if (enteredPin.length === 6) {
+        const pinAttempt = enteredPin;
+        isVerifyingPin = true;
+        setPinPadDisabled(true);
+
+        setTimeout(async () => {
+          let isValid = false;
+          let networkError = '';
+
+          if (isLiveMode()) {
+            setLoading(true, 'กำลังตรวจสอบสิทธิ์ผู้ดูแลระบบ...');
+            try {
+              const res = await apiPost({ action: 'verifyPin', pin: pinAttempt });
+              isValid = Boolean(res.valid);
+            } catch (err) {
+              networkError = err.message || 'ไม่สามารถตรวจสอบ PIN ได้';
+            } finally {
+              setLoading(false);
+            }
+          } else {
+            isValid = (pinAttempt === DEMO_ADMIN_PIN);
+          }
+
+          isVerifyingPin = false;
+          setPinPadDisabled(false);
+
+          if (networkError) {
+            showToast(networkError, 'error');
+            enteredPin = '';
+            updatePinDots();
+            return;
+          }
+
+          if (isValid) {
+            isAdminUnlocked = true;
+            verifiedAdminPin = pinAttempt;
+            closeModal('modal-pin');
+            showToast('เข้าสู่ระบบผู้ดูแลระบบสำเร็จ', 'success');
+            switchTab('admin');
+          } else {
+            const card = document.getElementById('pin-card');
+            card.classList.remove('animate-shake');
+            void card.offsetWidth;
+            card.classList.add('animate-shake');
+            document.getElementById('pin-error').classList.remove('hidden');
+            enteredPin = '';
+            updatePinDots();
+          }
+        }, 120);
+      }
+    }
+
+    function backspacePin() {
+      if (isVerifyingPin) return;
+      enteredPin = enteredPin.slice(0, -1);
+      updatePinDots();
+    }
+
+    function clearPin() {
+      if (isVerifyingPin) return;
+      enteredPin = '';
+      document.getElementById('pin-error').classList.add('hidden');
+      updatePinDots();
+    }
+
+    function updatePinDots() {
+      const dots = document.getElementById('pin-dots').children;
+      for (let i = 0; i < 6; i++) {
+        dots[i].className = i < enteredPin.length
+          ? 'w-3.5 h-3.5 rounded-full bg-indigo-600 border-2 border-indigo-600 scale-110 transition-all'
+          : 'w-3.5 h-3.5 rounded-full border-2 border-slate-300 transition-all';
+      }
+    }
+
+    function logoutAdmin() {
+      isAdminUnlocked = false;
+      verifiedAdminPin = '';
+      showToast('ล็อกหน้าผู้ดูแลระบบแล้ว', 'info');
+      switchTab('form');
+    }
+
+    async function updateSecuritySettings() {
+      const toggleEl = document.getElementById('toggle-device-lock');
+      const nextVal = toggleEl.checked;
+      const prevVal = securitySettings.deviceLock;
+
+      if (isLiveMode()) {
+        toggleEl.disabled = true;
+        setLoading(true, 'กำลังบันทึกการตั้งค่าลง Google Sheets...');
+        try {
+          await apiPost({ action: 'updateSettings', pin: verifiedAdminPin, deviceLock: nextVal });
+          securitySettings.deviceLock = nextVal;
+          saveState();
+          applySecurityUI();
+          renderCourses();
+          updateStickyBar();
+          showToast('บันทึกการตั้งค่าความปลอดภัยแล้ว', 'success');
+        } catch (err) {
+          securitySettings.deviceLock = prevVal;
+          toggleEl.checked = prevVal;
+          applySecurityUI();
+          showToast(err.message || 'บันทึกการตั้งค่าไม่สำเร็จ', 'error');
+        } finally {
+          toggleEl.disabled = false;
+          setLoading(false);
+        }
+      } else {
+        securitySettings.deviceLock = nextVal;
+        saveState();
+        applySecurityUI();
+        renderCourses();
+        updateStickyBar();
+        showToast('บันทึกการตั้งค่าความปลอดภัยแล้ว', 'success');
+      }
+    }
+
+    function clearThisDeviceLock() {
+      deviceVotedFlag = false;
+      saveState();
+      applySecurityUI();
+      renderCourses();
+      updateStickyBar();
+      showToast('ปลดล็อกสิทธิ์ของเครื่องนี้เรียบร้อยแล้ว', 'success');
+    }
+
+    async function adminAddSingleTeacher() {
+      if (isAdminBusy) return;
+      const nameInput = document.getElementById('admin-new-name');
+      const deptInput = document.getElementById('admin-new-dept');
+
+      const name = nameInput.value.trim();
+      const dept = deptInput.value;
+
+      if (!name) {
+        showToast('กรุณากรอกชื่อ-นามสกุลครู', 'warning');
+        nameInput.focus();
+        return;
+      }
+      if (teacherRoster.some(t => String(t.name || '').trim().toLowerCase() === name.toLowerCase())) {
+        showToast('มีรายชื่อนี้อยู่ในระบบแล้วครับ', 'error');
+        return;
+      }
+
+      if (isLiveMode()) {
+        isAdminBusy = true;
+        setButtonBusy('btn-admin-add-single', true, 'กำลังบันทึก...', 'บันทึกเพิ่มรายชื่อ');
+        setLoading(true, 'กำลังเพิ่มรายชื่อลง Google Sheets...');
+        try {
+          const res = await apiPost({ action: 'addTeacher', pin: verifiedAdminPin, name, dept });
+          teacherRoster.push(res.teacher || { id: 'T' + Date.now(), name, dept });
+          nameInput.value = '';
+          deptInput.value = '';
+          renderTeacherDropdown();
+          renderAdminRoster();
+          updateDashboard();
+          showToast(`เพิ่ม "${name}" ลง Google Sheets เรียบร้อยแล้ว`, 'success');
+        } catch (err) {
+          showToast(err.message || 'เพิ่มรายชื่อไม่สำเร็จ', 'error');
+        } finally {
+          isAdminBusy = false;
+          setButtonBusy('btn-admin-add-single', false, '', 'บันทึกเพิ่มรายชื่อ');
+          setLoading(false);
+        }
+      } else {
+        teacherRoster.push({ id: 'T' + Date.now(), name, dept });
+        saveState();
+        nameInput.value = '';
+        deptInput.value = '';
+        renderTeacherDropdown();
+        renderAdminRoster();
+        updateDashboard();
+        showToast(`เพิ่ม "${name}" เรียบร้อยแล้ว`, 'success');
+      }
+    }
+
+    async function adminBulkAddTeachers() {
+      if (isAdminBusy) return;
+      const textarea = document.getElementById('admin-bulk-names');
+      const lines = textarea.value.split('\n').map(l => l.trim()).filter(Boolean);
+      if (lines.length === 0) {
+        showToast('กรุณาวางรายชื่ออย่างน้อย 1 บรรทัด', 'warning');
+        textarea.focus();
+        return;
+      }
+
+      const candidates = [];
+      lines.forEach(line => {
+        const parts = line.split(/[,\t]/).map(p => p.trim());
+        const name = parts[0];
+        const dept = parts[1] || '';
+        const existsInRoster = teacherRoster.some(t => String(t.name || '').trim().toLowerCase() === name.toLowerCase());
+        const existsInBatch = candidates.some(c => c.name.toLowerCase() === name.toLowerCase());
+        if (name && !existsInRoster && !existsInBatch) {
+          candidates.push({ name, dept });
+        }
+      });
+
+      if (candidates.length === 0) {
+        showToast('รายชื่อทั้งหมดมีอยู่ในระบบแล้วครับ', 'warning');
+        return;
+      }
+
+      if (isLiveMode()) {
+        isAdminBusy = true;
+        setButtonBusy('btn-admin-bulk-add', true, 'กำลังนำเข้า...', 'นำเข้ารายชื่อทั้งหมด');
+        setLoading(true, `กำลังนำเข้ารายชื่อ ${candidates.length} คน ลง Google Sheets...`);
+        try {
+          const res = await apiPost({ action: 'bulkAddTeachers', pin: verifiedAdminPin, teachers: candidates });
+          if (Array.isArray(res.added)) {
+            teacherRoster.push(...res.added);
+          } else {
+            await loadAllData(true);
+          }
+          textarea.value = '';
+          renderTeacherDropdown();
+          renderAdminRoster();
+          updateDashboard();
+          showToast(`นำเข้ารายชื่อลง Google Sheets สำเร็จ ${res.addedCount || candidates.length} คน`, 'success');
+        } catch (err) {
+          showToast(err.message || 'นำเข้ารายชื่อไม่สำเร็จ', 'error');
+        } finally {
+          isAdminBusy = false;
+          setButtonBusy('btn-admin-bulk-add', false, '', 'นำเข้ารายชื่อทั้งหมด');
+          setLoading(false);
+        }
+      } else {
+        candidates.forEach((c, idx) => {
+          teacherRoster.push({ id: 'T' + Date.now() + idx, name: c.name, dept: c.dept });
+        });
+        saveState();
+        textarea.value = '';
+        renderTeacherDropdown();
+        renderAdminRoster();
+        updateDashboard();
+        showToast(`นำเข้ารายชื่อสำเร็จ ${candidates.length} คน`, 'success');
+      }
+    }
+
+    function renderAdminRoster() {
+      const search = (document.getElementById('admin-search-roster')?.value || '').trim().toLowerCase();
+      const total = teacherRoster.length;
+      const voted = teacherRoster.filter(t => hasTeacherVoted(t.name)).length;
+      const pending = total - voted;
+
+      document.getElementById('admin-kpi-total').textContent = total;
+      document.getElementById('admin-kpi-voted').textContent = voted;
+      document.getElementById('admin-kpi-pending').textContent = pending;
+
+      const filtered = teacherRoster.filter(t =>
+        String(t.name || '').toLowerCase().includes(search) ||
+        String(t.dept || '').toLowerCase().includes(search)
+      );
+
+      const tbody = document.getElementById('admin-roster-body');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-8 text-center text-slate-400 text-sm">ไม่พบรายชื่อในระบบ</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((t, idx) => {
+        const isVoted = hasTeacherVoted(t.name);
+        const statusBadge = isVoted
+          ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-medium">🔒 ประเมินแล้ว</span>`
+          : `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-50 text-amber-700 border border-amber-200 text-xs font-medium">⏳ รอประเมิน</span>`;
+
+        return `
+          <tr class="hover:bg-slate-50/80 transition-colors">
+            <td class="py-3 px-4 sm:px-6 text-xs text-slate-400">${idx + 1}</td>
+            <td class="py-3 px-4 font-medium text-slate-800 whitespace-nowrap">${escapeHtml(t.name)}</td>
+            <td class="py-3 px-4 text-xs text-slate-500">${t.dept ? escapeHtml(t.dept) : '<span class="text-slate-300">- ไม่ระบุ -</span>'}</td>
+            <td class="py-3 px-4 whitespace-nowrap">${statusBadge}</td>
+            <td class="py-3 px-4 sm:px-6 text-right whitespace-nowrap space-x-1.5">
+              ${isVoted ? `
+                <button type="button" data-action="unlock" data-name="${escapeHtml(t.name)}"
+                  class="px-2.5 py-1 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-700 text-xs font-medium transition-colors">
+                  ปลดล็อก
+                </button>
+              ` : ''}
+              <button type="button" data-action="delete" data-id="${escapeHtml(t.id)}" data-name="${escapeHtml(t.name)}"
+                class="px-2.5 py-1 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-medium transition-colors">
+                ลบ
+              </button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function openConfirmModal(title, message, onConfirm) {
+      document.getElementById('confirm-title').textContent = title;
+      document.getElementById('confirm-message').textContent = message;
+      const okBtn = document.getElementById('confirm-ok-btn');
+      okBtn.disabled = false;
+      okBtn.textContent = 'ยืนยัน';
+      okBtn.onclick = async () => {
+        okBtn.disabled = true;
+        okBtn.innerHTML = `${SPINNER_SVG}<span>กำลังดำเนินการ...</span>`;
+        try {
+          await onConfirm();
+        } finally {
+          okBtn.disabled = false;
+          okBtn.textContent = 'ยืนยัน';
+          closeModal('modal-confirm');
+        }
+      };
+      document.getElementById('modal-confirm').classList.remove('hidden');
+    }
+
+    function confirmUnlockTeacher(name) {
+      openConfirmModal(
+        'ปลดล็อกสิทธิ์การประเมิน?',
+        `ต้องการปลดล็อกให้ "${name}" เลือกหลักสูตรใหม่ใช่หรือไม่? (ผลโหวตเดิมของท่านนี้จะถูกลบออก)`,
+        async () => {
+          const targetLower = String(name || '').trim().toLowerCase();
+          if (isLiveMode()) {
+            setLoading(true, 'กำลังปลดล็อกสิทธิ์ใน Google Sheets...');
+            try {
+              await apiPost({ action: 'unlockTeacher', pin: verifiedAdminPin, name });
+              responses = responses.filter(r => String(r.name || '').trim().toLowerCase() !== targetLower);
+              renderTeacherDropdown();
+              updateDashboard();
+              renderAdminRoster();
+              showToast(`ปลดล็อก "${name}" เรียบร้อยแล้ว`, 'success');
+            } catch (err) {
+              showToast(err.message || 'ปลดล็อกไม่สำเร็จ', 'error');
+            } finally {
+              setLoading(false);
+            }
+          } else {
+            responses = responses.filter(r => String(r.name || '').trim().toLowerCase() !== targetLower);
+            saveState();
+            renderTeacherDropdown();
+            updateDashboard();
+            renderAdminRoster();
+            showToast(`ปลดล็อก "${name}" เรียบร้อยแล้ว`, 'success');
+          }
+        }
+      );
+    }
+
+    function confirmDeleteTeacher(id, name) {
+      openConfirmModal(
+        'ลบรายชื่อออกจากระบบ?',
+        `ต้องการลบ "${name}" ออกจากรายชื่อครูใช่หรือไม่? (หากประเมินแล้ว ผลโหวตของท่านนี้จะถูกลบออกด้วย)`,
+        async () => {
+          const targetLower = String(name || '').trim().toLowerCase();
+          if (isLiveMode()) {
+            setLoading(true, 'กำลังลบรายชื่อออกจาก Google Sheets...');
+            try {
+              await apiPost({ action: 'deleteTeacher', pin: verifiedAdminPin, id, name });
+              teacherRoster = teacherRoster.filter(t => t.id !== id && String(t.name || '').trim().toLowerCase() !== targetLower);
+              responses = responses.filter(r => String(r.name || '').trim().toLowerCase() !== targetLower);
+              renderTeacherDropdown();
+              updateDashboard();
+              renderAdminRoster();
+              showToast(`ลบรายชื่อ "${name}" แล้ว`, 'info');
+            } catch (err) {
+              showToast(err.message || 'ลบรายชื่อไม่สำเร็จ', 'error');
+            } finally {
+              setLoading(false);
+            }
+          } else {
+            teacherRoster = teacherRoster.filter(t => t.id !== id && String(t.name || '').trim().toLowerCase() !== targetLower);
+            responses = responses.filter(r => String(r.name || '').trim().toLowerCase() !== targetLower);
+            saveState();
+            renderTeacherDropdown();
+            updateDashboard();
+            renderAdminRoster();
+            showToast(`ลบรายชื่อ "${name}" แล้ว`, 'info');
+          }
+        }
+      );
+    }
+
+    // =========================================================================
+    // 6. TABS, KEYBOARD PIN, MODALS & TOAST HELPERS
+    // =========================================================================
+    async function switchTab(tab) {
+      if (tab === 'admin' && !isAdminUnlocked) {
+        requestAdminAccess();
+        return;
+      }
+
+      activeTab = tab;
+      const viewForm = document.getElementById('view-form');
+      const viewDash = document.getElementById('view-dashboard');
+      const viewAdmin = document.getElementById('view-admin');
+      const stickyBar = document.getElementById('sticky-bar');
+      const tabForm = document.getElementById('tab-form');
+      const tabDash = document.getElementById('tab-dashboard');
+      const tabAdmin = document.getElementById('tab-admin');
+
+      const activeClass = 'px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all bg-white text-indigo-600 shadow-sm';
+      const inactiveClass = 'px-3 sm:px-4 py-1.5 rounded-xl text-xs sm:text-sm font-medium transition-all text-slate-600 hover:text-slate-900';
+
+      viewForm.classList.add('hidden');
+      viewDash.classList.add('hidden');
+      viewAdmin.classList.add('hidden');
+      stickyBar.classList.add('hidden');
+
+      tabForm.className = inactiveClass;
+      tabDash.className = `${inactiveClass} flex items-center gap-1.5`;
+      tabAdmin.className = `${inactiveClass} flex items-center gap-1`;
+
+      if (tab === 'form') {
+        viewForm.classList.remove('hidden');
+        stickyBar.classList.remove('hidden');
+        tabForm.className = activeClass;
+        applySecurityUI();
+        renderTeacherDropdown();
+        renderCourses();
+        updateStickyBar();
+      } else if (tab === 'dashboard') {
+        viewDash.classList.remove('hidden');
+        tabDash.className = `${activeClass} flex items-center gap-1.5`;
+        updateDashboard();
+        if (isLiveMode()) await loadAllData(true);
+      } else if (tab === 'admin') {
+        viewAdmin.classList.remove('hidden');
+        tabAdmin.className = `${activeClass} flex items-center gap-1`;
+        applySecurityUI();
+        renderAdminRoster();
+        if (isLiveMode()) await loadAllData(true);
+      }
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.add('hidden');
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        warning: 'bg-amber-500 text-white',
+        error: 'bg-rose-600 text-white',
+        info: 'bg-slate-800 text-white'
+      };
+      const icons = { success: '✓', warning: '!', error: '✕', info: 'i' };
+
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-lg text-xs sm:text-sm font-medium animate-fade-in ${colors[type] || colors.info}`;
+      toast.innerHTML = `<span class="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-xs font-bold shrink-0">${icons[type] || 'i'}</span><span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(-6px)';
+        toast.style.transition = 'all 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 3200);
+    }
+
+    // Event delegation for Admin Roster action buttons (safe against special chars in names)
+    document.getElementById('admin-roster-body').addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const name = btn.dataset.name || '';
+      const id = btn.dataset.id || '';
+      if (action === 'unlock') {
+        confirmUnlockTeacher(name);
+      } else if (action === 'delete') {
+        confirmDeleteTeacher(id, name);
+      }
+    });
+
+    // Keyboard support for Admin PIN modal
+    window.addEventListener('keydown', (e) => {
+      const pinModal = document.getElementById('modal-pin');
+      if (!pinModal || pinModal.classList.contains('hidden')) return;
+      if (e.key === 'Escape') {
+        if (!isVerifyingPin) closeModal('modal-pin');
+        return;
+      }
+      if (isVerifyingPin) return;
+      if (e.key >= '0' && e.key <= '9') {
+        pressPinKey(e.key);
+      } else if (e.key === 'Backspace') {
+        backspacePin();
+      }
+    });
+
+    // =========================================================================
+    // 7. INITIALIZE APPLICATION
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', async () => {
+      await initializeConnection();
+    });
+  </script>
+</body>
+</html>
