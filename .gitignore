@@ -2,6 +2,9 @@ node_modules/
 .vercel/
 .env
 .env.*
+.clasp.json
+.claspignore
+appsscript.json
 .DS_Store
 Thumbs.db
 *.log
