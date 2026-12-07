@@ -190,13 +190,13 @@
       </div>
 
       <!-- Step 1: Teacher Information -->
-      <div class="bg-white/95 backdrop-blur-sm rounded-3xl border border-sky-100 shadow-card p-5 sm:p-6">
+      <div class="relative z-20 bg-white/95 backdrop-blur-sm rounded-3xl border border-sky-100 shadow-card p-5 sm:p-6">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
           <div class="flex items-center gap-3">
             <span class="w-8 h-8 rounded-2xl bg-sky-100 text-sky-700 text-sm font-bold flex items-center justify-center">1</span>
             <div>
               <h2 class="text-base sm:text-lg font-semibold text-slate-800">ข้อมูลผู้ตอบแบบสำรวจ</h2>
-              <p class="text-xs text-slate-500">ค้นหาและเลือกรายชื่อของท่านจากระบบ (ผู้ที่ประเมินแล้วจะถูกล็อกอัตโนมัติ)</p>
+              <p class="text-xs text-slate-500">พิมพ์ค้นหาชื่อ หรือเลือกกลุ่มสาระฯ เพื่อแสดงรายชื่อให้เลือกทันที (ผู้ที่ประเมินแล้วจะถูกล็อกอัตโนมัติ)</p>
             </div>
           </div>
           <span id="roster-progress-badge" class="self-start sm:self-center inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-50 border border-indigo-100 text-indigo-700 text-xs font-medium">
@@ -205,29 +205,46 @@
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <!-- Teacher Search + Name Dropdown -->
+          <!-- Teacher Search + Autocomplete + Name Dropdown -->
           <div class="space-y-2">
-            <div class="flex items-center justify-between gap-2">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
               <label for="teacher-name" class="block text-sm font-medium text-slate-700">
                 ชื่อ - นามสกุล <span class="text-rose-500">*</span>
               </label>
-              <span id="teacher-search-count" class="text-[11px] text-slate-400"></span>
+              <div class="flex items-center gap-1.5">
+                <button id="teacher-dept-filter-badge" type="button" onclick="clearDeptFilter()"
+                  class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-medium transition-colors"
+                  title="คลิกเพื่อแสดงรายชื่อทุกกลุ่มสาระฯ">
+                  <span id="teacher-dept-filter-text"></span>
+                  <span>×</span>
+                </button>
+                <span id="teacher-search-count" class="text-[11px] text-slate-400"></span>
+              </div>
             </div>
 
-            <!-- Search box for quick filtering -->
-            <div class="relative">
+            <!-- Live Search Combobox -->
+            <div id="teacher-search-wrapper" class="relative z-20">
               <div class="pointer-events-none absolute inset-y-0 left-3.5 flex items-center text-slate-400">
                 <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
                 </svg>
               </div>
-              <input type="text" id="teacher-search-input" oninput="onSearchTeacherInput()" autocomplete="off"
-                placeholder="พิมพ์ค้นหาชื่อ-นามสกุล หรือกลุ่มสาระฯ..."
+              <input type="text" id="teacher-search-input"
+                oninput="onSearchTeacherInput()"
+                onfocus="openTeacherAutocomplete()"
+                onkeydown="onTeacherSearchKeydown(event)"
+                autocomplete="off"
+                placeholder="พิมพ์ชื่อ-นามสกุล เพื่อค้นหาและกดเลือกได้เลย..."
                 class="w-full pl-10 pr-9 py-2 rounded-2xl bg-sky-50/50 border border-sky-200/80 focus:bg-white focus:border-sky-400 focus:ring-4 focus:ring-sky-100 outline-none transition-all text-xs sm:text-sm text-slate-700" />
               <button id="teacher-search-clear" type="button" onclick="clearTeacherSearch()" title="ล้างคำค้นหา"
                 class="hidden absolute inset-y-0 right-2.5 my-auto w-6 h-6 rounded-full bg-slate-200/80 hover:bg-slate-300 text-slate-600 flex items-center justify-center text-xs transition-colors">
                 ×
               </button>
+
+              <!-- Floating Autocomplete Results -->
+              <div id="teacher-autocomplete-list"
+                class="hidden absolute left-0 right-0 top-full mt-1.5 bg-white rounded-2xl border border-sky-200 shadow-xl max-h-64 overflow-y-auto z-30 divide-y divide-slate-100">
+              </div>
             </div>
 
             <div class="relative">
@@ -272,6 +289,7 @@
                 </svg>
               </div>
             </div>
+            <p class="mt-1.5 text-[11px] text-slate-400">💡 เลือกกลุ่มสาระฯ เพื่อกรองรายชื่อทางซ้าย หรือเลือกชื่อก่อนระบบจะเติมให้อัตโนมัติ</p>
             <!-- Extra input when "อื่นๆ" is selected -->
             <div id="teacher-dept-other-wrapper" class="hidden mt-2.5 animate-fade-in">
               <input type="text" id="teacher-dept-other" placeholder="กรุณาระบุสังกัดหรือโรงเรียนของท่าน..."
@@ -872,6 +890,8 @@
     let isAdminBusy = false;
     let activeTab = 'form';
     let teacherSearchQuery = '';
+    let activeDeptFilter = '';
+    let autocompleteIndex = -1;
     let connectionMode = 'checking'; // 'vercel_live' | 'direct_live' | 'demo'
     let notConfiguredHint = false;
 
@@ -1207,8 +1227,11 @@
           deviceVotedFlag = false;
           selectedIds = [];
           teacherSearchQuery = '';
+          activeDeptFilter = '';
+          autocompleteIndex = -1;
           const searchEl = document.getElementById('teacher-search-input');
           if (searchEl) searchEl.value = '';
+          closeTeacherAutocomplete();
           saveState();
           applySecurityUI();
           renderTeacherDropdown();
@@ -1242,16 +1265,60 @@
         const el = document.getElementById(id);
         if (el) el.disabled = lockedOut;
       });
+      if (lockedOut) closeTeacherAutocomplete();
+    }
+
+    function getFilteredTeachers() {
+      const deptFilter = activeDeptFilter.trim().toLowerCase();
+      const query = teacherSearchQuery.trim().toLowerCase();
+
+      return teacherRoster.filter(t => {
+        const name = String(t.name || '');
+        const dept = String(t.dept || '');
+        if (deptFilter && dept.trim().toLowerCase() !== deptFilter) {
+          return false;
+        }
+        if (query && !name.toLowerCase().includes(query) && !dept.toLowerCase().includes(query)) {
+          return false;
+        }
+        return true;
+      });
+    }
+
+    function updateDeptFilterBadge() {
+      const badge = document.getElementById('teacher-dept-filter-badge');
+      const textEl = document.getElementById('teacher-dept-filter-text');
+      if (!badge || !textEl) return;
+      if (activeDeptFilter) {
+        textEl.textContent = activeDeptFilter.replace('กลุ่มสาระฯ ', '');
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function clearDeptFilter() {
+      activeDeptFilter = '';
+      autocompleteIndex = -1;
+      const selectEl = document.getElementById('teacher-name');
+      if (selectEl && !selectEl.value) {
+        const deptEl = document.getElementById('teacher-dept');
+        if (deptEl && deptEl.value !== 'อื่นๆ') deptEl.value = '';
+      }
+      renderTeacherDropdown();
+      renderTeacherAutocomplete();
     }
 
     function onSearchTeacherInput() {
       const input = document.getElementById('teacher-search-input');
       const clearBtn = document.getElementById('teacher-search-clear');
       teacherSearchQuery = input ? input.value : '';
+      autocompleteIndex = -1;
       if (clearBtn) {
         clearBtn.classList.toggle('hidden', !teacherSearchQuery.trim());
       }
       renderTeacherDropdown();
+      openTeacherAutocomplete();
     }
 
     function clearTeacherSearch() {
@@ -1260,7 +1327,141 @@
       if (input) input.value = '';
       if (clearBtn) clearBtn.classList.add('hidden');
       teacherSearchQuery = '';
+      autocompleteIndex = -1;
       renderTeacherDropdown();
+      renderTeacherAutocomplete();
+    }
+
+    function openTeacherAutocomplete() {
+      if (isDeviceLockedOut()) return;
+      const listEl = document.getElementById('teacher-autocomplete-list');
+      if (!listEl) return;
+      renderTeacherAutocomplete();
+      listEl.classList.remove('hidden');
+    }
+
+    function closeTeacherAutocomplete() {
+      const listEl = document.getElementById('teacher-autocomplete-list');
+      if (listEl) listEl.classList.add('hidden');
+      autocompleteIndex = -1;
+    }
+
+    function renderTeacherAutocomplete() {
+      const listEl = document.getElementById('teacher-autocomplete-list');
+      if (!listEl) return;
+
+      const filtered = getFilteredTeachers();
+      const selectable = filtered.filter(t => !hasTeacherVoted(t.name));
+      if (autocompleteIndex >= selectable.length) autocompleteIndex = selectable.length - 1;
+
+      const headerHtml = activeDeptFilter
+        ? `<div class="px-3.5 py-2 bg-indigo-50/90 text-[11px] font-medium text-indigo-700 flex items-center justify-between gap-2 sticky top-0 z-10">
+             <span>กำลังแสดง: ${escapeHtml(activeDeptFilter)} (${filtered.length} คน)</span>
+             <button type="button" data-ac-action="clear-dept" class="text-indigo-600 hover:underline font-semibold shrink-0">ดูทั้งหมด</button>
+           </div>`
+        : '';
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = headerHtml + `
+          <div class="px-4 py-4 text-center text-xs text-slate-400">
+            ไม่พบรายชื่อที่ตรงกับเงื่อนไข
+          </div>
+        `;
+        return;
+      }
+
+      let selectableCursor = -1;
+      const itemsHtml = filtered.map(t => {
+        const voted = hasTeacherVoted(t.name);
+        const deptTag = t.dept ? `<span class="text-[11px] text-slate-400 truncate">${escapeHtml(t.dept.replace('กลุ่มสาระฯ ', ''))}</span>` : '';
+
+        if (voted) {
+          return `
+            <div class="px-3.5 py-2.5 bg-slate-50/70 text-slate-400 flex items-center justify-between gap-2 cursor-not-allowed">
+              <div class="min-w-0">
+                <p class="text-xs sm:text-sm font-medium truncate">🔒 ${escapeHtml(t.name)}</p>
+                ${deptTag}
+              </div>
+              <span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-600 text-[10px] font-semibold shrink-0">ประเมินแล้ว</span>
+            </div>
+          `;
+        }
+
+        selectableCursor++;
+        const isActive = selectableCursor === autocompleteIndex;
+        const isCurrent = document.getElementById('teacher-name').value === t.name;
+        return `
+          <button type="button" data-ac-name="${escapeHtml(t.name)}"
+            class="w-full text-left px-3.5 py-2.5 flex items-center justify-between gap-2 transition-colors ${isActive ? 'bg-sky-100/80' : isCurrent ? 'bg-indigo-50/80' : 'hover:bg-sky-50/80'}">
+            <div class="min-w-0">
+              <p class="text-xs sm:text-sm font-medium text-slate-800 truncate">${escapeHtml(t.name)}</p>
+              ${deptTag}
+            </div>
+            <span class="px-2 py-0.5 rounded-lg bg-sky-50 text-sky-700 text-[11px] font-medium shrink-0">เลือก</span>
+          </button>
+        `;
+      }).join('');
+
+      listEl.innerHTML = headerHtml + itemsHtml;
+    }
+
+    function selectTeacherByName(name) {
+      const selectEl = document.getElementById('teacher-name');
+      const searchInput = document.getElementById('teacher-search-input');
+      const clearBtn = document.getElementById('teacher-search-clear');
+
+      teacherSearchQuery = '';
+      if (searchInput) searchInput.value = '';
+      if (clearBtn) clearBtn.classList.add('hidden');
+
+      renderTeacherDropdown();
+      if (selectEl) {
+        selectEl.value = name;
+        selectEl.classList.add('ring-2', 'ring-indigo-300', 'border-indigo-400');
+        setTimeout(() => {
+          selectEl.classList.remove('ring-2', 'ring-indigo-300', 'border-indigo-400');
+        }, 900);
+      }
+      closeTeacherAutocomplete();
+      onSelectTeacher();
+    }
+
+    function onTeacherSearchKeydown(e) {
+      const listEl = document.getElementById('teacher-autocomplete-list');
+      if (!listEl || listEl.classList.contains('hidden')) {
+        if (e.key === 'ArrowDown') {
+          openTeacherAutocomplete();
+        }
+        return;
+      }
+
+      const selectableBtns = Array.from(listEl.querySelectorAll('button[data-ac-name]'));
+      if (e.key === 'Escape') {
+        closeTeacherAutocomplete();
+        return;
+      }
+      if (selectableBtns.length === 0) return;
+
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        autocompleteIndex = (autocompleteIndex + 1) % selectableBtns.length;
+        renderTeacherAutocomplete();
+        const activeBtn = listEl.querySelectorAll('button[data-ac-name]')[autocompleteIndex];
+        if (activeBtn) activeBtn.scrollIntoView({ block: 'nearest' });
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        autocompleteIndex = autocompleteIndex <= 0 ? selectableBtns.length - 1 : autocompleteIndex - 1;
+        renderTeacherAutocomplete();
+        const activeBtn = listEl.querySelectorAll('button[data-ac-name]')[autocompleteIndex];
+        if (activeBtn) activeBtn.scrollIntoView({ block: 'nearest' });
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        const idx = autocompleteIndex >= 0 ? autocompleteIndex : 0;
+        const target = selectableBtns[idx];
+        if (target && target.dataset.acName) {
+          selectTeacherByName(target.dataset.acName);
+        }
+      }
     }
 
     function renderTeacherDropdown() {
@@ -1270,24 +1471,22 @@
       const votedCount = teacherRoster.filter(t => hasTeacherVoted(t.name)).length;
 
       document.getElementById('roster-progress-badge').textContent = `ประเมินแล้ว ${votedCount} / ${teacherRoster.length} คน`;
+      updateDeptFilterBadge();
 
-      const query = teacherSearchQuery.trim().toLowerCase();
-      const filteredRoster = query
-        ? teacherRoster.filter(t =>
-            String(t.name || '').toLowerCase().includes(query) ||
-            String(t.dept || '').toLowerCase().includes(query)
-          )
-        : teacherRoster;
+      const filteredRoster = getFilteredTeachers();
+      const isFiltered = Boolean(teacherSearchQuery.trim() || activeDeptFilter);
 
       if (countEl) {
-        countEl.textContent = query ? `พบ ${filteredRoster.length} / ${teacherRoster.length} คน` : `ทั้งหมด ${teacherRoster.length} คน`;
+        countEl.textContent = isFiltered ? `พบ ${filteredRoster.length} / ${teacherRoster.length} คน` : `ทั้งหมด ${teacherRoster.length} คน`;
       }
 
       let emptyLabel = '-- กรุณาเลือกชื่อ-นามสกุลของท่าน --';
       if (teacherRoster.length === 0) {
         emptyLabel = '-- ยังไม่มีรายชื่อครู (กรุณาเพิ่มรายชื่อในหน้าแอดมิน) --';
       } else if (filteredRoster.length === 0) {
-        emptyLabel = `-- ไม่พบรายชื่อที่ตรงกับ "${teacherSearchQuery.trim()}" --`;
+        emptyLabel = '-- ไม่พบรายชื่อที่ตรงกับเงื่อนไข --';
+      } else if (activeDeptFilter) {
+        emptyLabel = `-- เลือกชื่อใน${activeDeptFilter} (${filteredRoster.length} คน) --`;
       }
 
       let html = `<option value="" disabled ${!currentVal ? 'selected' : ''}>${escapeHtml(emptyLabel)}</option>`;
@@ -1336,11 +1535,38 @@
     function toggleOtherDept() {
       const deptVal = document.getElementById('teacher-dept').value;
       const otherWrapper = document.getElementById('teacher-dept-other-wrapper');
+      const selectEl = document.getElementById('teacher-name');
+
       if (deptVal === 'อื่นๆ') {
         otherWrapper.classList.remove('hidden');
         document.getElementById('teacher-dept-other').focus();
+        activeDeptFilter = '';
+        renderTeacherDropdown();
+        return;
+      }
+
+      otherWrapper.classList.add('hidden');
+
+      if (deptVal) {
+        const currentTeacher = teacherRoster.find(t => t.name === selectEl.value);
+        const currentMatchesDept = currentTeacher && String(currentTeacher.dept || '').trim() === deptVal;
+
+        activeDeptFilter = deptVal;
+        if (!currentMatchesDept) {
+          selectEl.value = '';
+          teacherSearchQuery = '';
+          const searchInput = document.getElementById('teacher-search-input');
+          const clearBtn = document.getElementById('teacher-search-clear');
+          if (searchInput) searchInput.value = '';
+          if (clearBtn) clearBtn.classList.add('hidden');
+          renderTeacherDropdown();
+          openTeacherAutocomplete();
+        } else {
+          renderTeacherDropdown();
+        }
       } else {
-        otherWrapper.classList.add('hidden');
+        activeDeptFilter = '';
+        renderTeacherDropdown();
       }
     }
 
@@ -1648,7 +1874,9 @@
 
     function resetForNextTeacher() {
       closeModal('modal-success');
+      activeDeptFilter = '';
       clearTeacherSearch();
+      closeTeacherAutocomplete();
       document.getElementById('teacher-name').value = '';
       document.getElementById('teacher-dept').value = '';
       document.getElementById('teacher-dept-other').value = '';
@@ -2443,6 +2671,29 @@
         setTimeout(() => toast.remove(), 260);
       }, 3200);
     }
+
+    // Autocomplete click selection & click-outside close
+    document.getElementById('teacher-autocomplete-list').addEventListener('click', (e) => {
+      const clearDeptBtn = e.target.closest('button[data-ac-action="clear-dept"]');
+      if (clearDeptBtn) {
+        e.preventDefault();
+        clearDeptFilter();
+        return;
+      }
+      const itemBtn = e.target.closest('button[data-ac-name]');
+      if (itemBtn && itemBtn.dataset.acName) {
+        e.preventDefault();
+        selectTeacherByName(itemBtn.dataset.acName);
+      }
+    });
+
+    document.addEventListener('click', (e) => {
+      const wrapper = document.getElementById('teacher-search-wrapper');
+      const deptSelect = document.getElementById('teacher-dept');
+      if (wrapper && !wrapper.contains(e.target) && (!deptSelect || !deptSelect.contains(e.target))) {
+        closeTeacherAutocomplete();
+      }
+    });
 
     // Event delegation for Admin Roster action buttons (safe against special chars in names)
     document.getElementById('admin-roster-body').addEventListener('click', (e) => {
